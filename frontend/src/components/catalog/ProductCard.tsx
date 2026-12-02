@@ -21,7 +21,7 @@ export function ProductCard({ product, layout = 'grid' }: ProductCardProps) {
   const showToast = useUiStore((state) => state.showToast);
   const mounted = useMounted();
   const inCart = useCartStore((state) => selectLineQuantity(state, product.id));
-  const { text } = useT();
+  const { text, t } = useT();
 
   const open = () => {
     hapticImpact('light');
@@ -58,7 +58,7 @@ export function ProductCard({ product, layout = 'grid' }: ProductCardProps) {
 
         {product.hasSizes && (
           <span className="absolute left-2 top-2 rounded-full bg-ink-900/55 px-2 py-0.5 text-[10px] font-bold text-white backdrop-blur-sm">
-            4 o‘lcham
+            {t('product.sizesBadge', { count: product.variants.length })}
           </span>
         )}
 

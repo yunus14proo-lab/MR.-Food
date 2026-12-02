@@ -55,7 +55,10 @@ const uz: Dict = {
   'home.openMenu': 'Menyuni ochish',
   'home.categories': 'Kategoriyalar',
   'home.categoriesSub': 'Nimadan boshlaymiz?',
-  'home.popular': 'Mashhur taomlar',
+  'home.popular': 'Ommabop taomlar',
+  'home.popularSub': 'Eng ko‘p buyurtma qilinadiganlar',
+  'home.seeAll': 'Barchasi',
+  'product.sizesBadge': '{count} o‘lcham',
   'home.workHours': 'Ish vaqti',
 
   // Katalog
@@ -171,6 +174,9 @@ const ru: Dict = {
   'home.categories': 'Категории',
   'home.categoriesSub': 'С чего начнём?',
   'home.popular': 'Популярные блюда',
+  'home.popularSub': 'Заказывают чаще всего',
+  'home.seeAll': 'Все',
+  'product.sizesBadge': '{count} размера',
   'home.workHours': 'Время работы',
 
   'catalog.searchPlaceholder': 'Поиск: пицца, лаваш, бургер...',
@@ -278,6 +284,9 @@ const en: Dict = {
   'home.categories': 'Categories',
   'home.categoriesSub': 'Where shall we start?',
   'home.popular': 'Popular dishes',
+  'home.popularSub': 'Ordered most often',
+  'home.seeAll': 'See all',
+  'product.sizesBadge': '{count} sizes',
   'home.workHours': 'Opening hours',
 
   'catalog.searchPlaceholder': 'Search: pizza, lavash, burger...',

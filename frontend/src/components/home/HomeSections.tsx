@@ -140,19 +140,20 @@ export function PopularRail() {
   const loading = useMenuStore((state) => state.loading);
   const router = useRouter();
   const products = popularProducts(menu);
+  const { t } = useT();
 
   return (
     <section>
       <SectionTitle
-        title="Ommabop taomlar"
-        subtitle="Eng ko‘p buyurtma qilinadiganlar"
+        title={t('home.popular')}
+        subtitle={t('home.popularSub')}
         action={
           <button
             type="button"
             onClick={() => router.push('/catalog')}
             className="press text-[12.5px] font-bold text-brand-500"
           >
-            Barchasi →
+            {t('home.seeAll')} →
           </button>
         }
       />
