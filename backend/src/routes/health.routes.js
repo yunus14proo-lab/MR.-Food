@@ -26,6 +26,12 @@ router.get('/', async (req, res) => {
       ...bot.botStatus(),
       kitchen: kitchen.kitchenAvailability(),
     },
+    miniApp: {
+      bundled: env.miniApp.bundled,
+      url: env.miniAppUrl,
+      urlSource: env.miniAppUrlSource,
+      urlIsValid: env.miniAppUrlIsValid,
+    },
     menu: { categories: menu.categories.length, items: menu.totalItems },
     delivery: { fee: menu.delivery.fee, note: menu.delivery.freeDeliveryNote },
     timestamp: new Date().toISOString(),

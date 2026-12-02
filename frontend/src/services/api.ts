@@ -21,14 +21,22 @@ import type {
   OrderResult,
 } from '@/types';
 
-const RAW_BASE = (process.env.NEXT_PUBLIC_API_URL ?? '').trim().replace(/\/+$/, '');
+const RAW_BASE_INPUT = (process.env.NEXT_PUBLIC_API_URL ?? '').trim().replace(/\/+$/, '');
+
+/**
+ * `same-origin` — backend Mini App bilan BIR XIL domendan tarqatilganda
+ * (masalan, Render servisining o'zi frontend'ni ham beradi). Bu holda
+ * so'rovlar nisbiy yo'l bilan ketadi: `/api/menu`. CORS umuman kerak emas.
+ */
+const SAME_ORIGIN = RAW_BASE_INPUT.toLowerCase() === 'same-origin';
+const RAW_BASE = SAME_ORIGIN ? '' : RAW_BASE_INPUT;
 const RAW_IMAGE_BASE = (process.env.NEXT_PUBLIC_IMAGE_BASE_URL ?? '').trim().replace(/\/+$/, '');
 
 export const API_BASE = RAW_BASE;
 export const FORCE_MOCK = (process.env.NEXT_PUBLIC_FORCE_MOCK ?? '').trim() === 'true';
 
 /** Backend ulanganmi? (demo rejimi emasmi) */
-export const isApiConfigured = Boolean(API_BASE) && !FORCE_MOCK;
+export const isApiConfigured = (Boolean(API_BASE) || SAME_ORIGIN) && !FORCE_MOCK;
 
 const REQUEST_TIMEOUT_MS = 15_000;
 const MOCK_ORDERS_KEY = 'mrfood.mock-orders.v1';

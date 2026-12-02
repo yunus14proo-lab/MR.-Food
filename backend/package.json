@@ -15,9 +15,10 @@
     "prisma:migrate": "prisma migrate deploy",
     "prisma:studio": "prisma studio",
     "db:setup": "node scripts/db-setup.js",
-    "build": "npm run db:setup",
-    "render-build": "npm install && npm run db:setup",
-    "postinstall": "prisma generate || echo \"prisma generate skipped\""
+    "build": "npm run db:setup && npm run build:miniapp",
+    "render-build": "npm install && npm run db:setup && npm run build:miniapp",
+    "postinstall": "prisma generate || echo \"prisma generate skipped\"",
+    "build:miniapp": "node scripts/build-miniapp.js"
   },
   "dependencies": {
     "@prisma/client": "^5.22.0",

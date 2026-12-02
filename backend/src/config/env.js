@@ -1,5 +1,6 @@
 'use strict';
 
+const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 
@@ -43,14 +44,54 @@ function normalizeBaseUrl(value) {
 const NODE_ENV = pick('NODE_ENV') || 'development';
 const IS_PROD = NODE_ENV === 'production';
 
+// --- Servisning tashqi manzili -------------------------------------------
+// Render buni RENDER_EXTERNAL_URL orqali avtomatik beradi.
+const publicBaseUrl = normalizeBaseUrl(
+  pick('WEBHOOK_URL', 'TELEGRAM_WEBHOOK_URL', 'MR_FOOD_WEBHOOK_URL', 'PUBLIC_URL', 'RENDER_EXTERNAL_URL', 'BASE_URL', 'APP_URL')
+);
+
 // --- Mini App URL ---------------------------------------------------------
 const MINI_APP_URL_FALLBACK = 'https://[MR_FOOD_VERCEL_URL]';
-const miniAppUrlRaw =
-  pick('MINI_APP_URL', 'WEB_APP_URL', 'MR_FOOD_MINI_APP_URL', 'MR_FOOD_WEB_APP_URL', 'FRONTEND_URL', 'PUBLIC_WEB_APP_URL') ||
-  MINI_APP_URL_FALLBACK;
-const miniAppUrl = normalizeBaseUrl(miniAppUrlRaw);
+
+// Statik eksport qilingan Mini App shu papkada bo'ladi (build paytida ko'chiriladi).
+const miniAppDistDir = path.join(__dirname, '..', '..', 'public', 'mini-app');
+const miniAppBundled = fs.existsSync(path.join(miniAppDistDir, 'index.html'));
+
+/**
+ * To'ldirilmagan yoki namunaviy qiymatlarni "yo'q" deb hisoblaymiz, aks holda
+ * Telegram tugmasi example.com ga olib boradi va buni darhol sezish qiyin.
+ */
+const PLACEHOLDER_HOSTS = new Set(['example.com', 'www.example.com', 'example.org', 'localhost', '127.0.0.1']);
+function isPlaceholderUrl(value) {
+  if (!value) return true;
+  if (/[[\]{}<>\s]/.test(value)) return true;
+  try {
+    return PLACEHOLDER_HOSTS.has(new URL(value).hostname.toLowerCase());
+  } catch {
+    return true;
+  }
+}
+
+const miniAppUrlFromEnv = normalizeBaseUrl(
+  pick('MINI_APP_URL', 'WEB_APP_URL', 'MR_FOOD_MINI_APP_URL', 'MR_FOOD_WEB_APP_URL', 'FRONTEND_URL', 'PUBLIC_WEB_APP_URL')
+);
+
+let miniAppUrl;
+let miniAppUrlSource;
+if (!isPlaceholderUrl(miniAppUrlFromEnv)) {
+  miniAppUrl = miniAppUrlFromEnv;
+  miniAppUrlSource = 'env';
+} else if (miniAppBundled && isHttpsUrl(publicBaseUrl)) {
+  // Mini App shu servisning o'zidan tarqatilmoqda — alohida hosting kerak emas.
+  miniAppUrl = publicBaseUrl;
+  miniAppUrlSource = 'self';
+} else {
+  miniAppUrl = miniAppUrlFromEnv || normalizeBaseUrl(MINI_APP_URL_FALLBACK);
+  miniAppUrlSource = 'none';
+}
+
 // Telegram web_app tugmasi faqat haqiqiy HTTPS manzil bilan ishlaydi.
-const miniAppUrlIsValid = isHttpsUrl(miniAppUrl) && !/[[\]{}<>\s]/.test(miniAppUrl);
+const miniAppUrlIsValid = isHttpsUrl(miniAppUrl) && !isPlaceholderUrl(miniAppUrl);
 
 // --- Telegram -------------------------------------------------------------
 const botToken = pick('TELEGRAM_BOT_TOKEN', 'BOT_TOKEN', 'MR_FOOD_BOT_TOKEN', 'TELEGRAM_TOKEN');
@@ -65,9 +106,7 @@ const kitchenChatId = pick(
 );
 const kitchenThreadId = pick('MR_FOOD_KITCHEN_THREAD_ID', 'KITCHEN_THREAD_ID', 'TELEGRAM_MESSAGE_THREAD_ID');
 
-const webhookBaseUrl = normalizeBaseUrl(
-  pick('WEBHOOK_URL', 'TELEGRAM_WEBHOOK_URL', 'MR_FOOD_WEBHOOK_URL', 'PUBLIC_URL', 'RENDER_EXTERNAL_URL', 'BASE_URL', 'APP_URL')
-);
+const webhookBaseUrl = publicBaseUrl;
 let webhookPath = pick('TELEGRAM_WEBHOOK_PATH', 'WEBHOOK_PATH') || '/api/telegram/webhook';
 if (!webhookPath.startsWith('/')) webhookPath = `/${webhookPath}`;
 
@@ -166,6 +205,13 @@ const env = {
   miniAppUrl,
   miniAppUrlIsValid,
   miniAppUrlIsFallback: miniAppUrl === normalizeBaseUrl(MINI_APP_URL_FALLBACK),
+  // 'env' — qo'lda berilgan | 'self' — shu servisdan tarqatilmoqda | 'none' — yo'q
+  miniAppUrlSource,
+  miniApp: {
+    bundled: miniAppBundled,
+    dir: miniAppDistDir,
+  },
+  publicBaseUrl,
 
   telegram: {
     botToken,

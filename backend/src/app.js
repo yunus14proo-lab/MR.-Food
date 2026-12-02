@@ -65,7 +65,9 @@ function createApp() {
     })
   );
 
-  app.get('/', (req, res) => {
+  // API haqida ma'lumot. Mini App shu servisdan tarqatilsa "/" uni ochadi,
+  // shuning uchun bu ma'lumot doimo /api manzilida ham turadi.
+  const apiInfo = (req, res) => {
     res.json({
       success: true,
       service: `${env.brand.name} — Backend API`,
@@ -78,8 +80,12 @@ function createApp() {
         health: 'GET /health',
         telegramWebhook: `POST ${env.telegram.webhookPath}`,
       },
+      miniApp: env.miniApp.bundled ? 'GET / (shu servisdan tarqatilmoqda)' : null,
     });
-  });
+  };
+
+  app.get('/api', apiInfo);
+  if (!env.miniApp.bundled) app.get('/', apiInfo);
 
   app.use('/health', healthRoutes);
   app.use('/api/health', healthRoutes);
@@ -90,6 +96,27 @@ function createApp() {
   app.use(env.telegram.webhookPath, telegramRoutes);
   // Boshqaruv endpointlari (status / test) doimo shu prefiksda
   app.use('/api/telegram', telegramRoutes);
+
+  // --- Mini App (statik eksport) -----------------------------------------
+  // API yo'llaridan KEYIN turadi, shuning uchun ularni hech qachon bosmaydi.
+  if (env.miniApp.bundled) {
+    // Next.js hash'langan fayllari — uzoq muddatli kesh
+    app.use(
+      '/_next',
+      express.static(path.join(env.miniApp.dir, '_next'), { maxAge: '1y', immutable: true, fallthrough: true })
+    );
+
+    // Sahifalar: / -> index.html, /catalog -> catalog.html ...
+    app.use(express.static(env.miniApp.dir, { extensions: ['html'], maxAge: '1h', fallthrough: true }));
+
+    // Qolgan GET so'rovlar (noma'lum yo'l) — Mini App ichidagi navigatsiya uchun
+    app.get(/^(?!\/api\/|\/health\b).*/, (req, res, next) => {
+      if (req.accepts('html')) {
+        return res.sendFile(path.join(env.miniApp.dir, 'index.html'), (err) => (err ? next() : undefined));
+      }
+      return next();
+    });
+  }
 
   app.use(notFoundHandler);
   app.use(errorHandler);

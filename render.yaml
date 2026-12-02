@@ -10,7 +10,9 @@ services:
     rootDir: backend
     # db-setup DIRECT_DATABASE_URL ni DATABASE_URL dan avtomatik hisoblaydi,
     # shuning uchun build faqat DATABASE_URL bilan ham o'tadi.
-    buildCommand: npm install && npm run db:setup
+    # build:miniapp — frontend'ni statik eksport qilib shu servis ichiga qo'yadi
+    # (alohida hosting shart emas). Yiqilsa deploy to'xtamaydi.
+    buildCommand: npm install && npm run db:setup && npm run build:miniapp
     startCommand: npm start
     healthCheckPath: /health
     autoDeploy: true
@@ -32,7 +34,10 @@ services:
       - key: MR_FOOD_KITCHEN_CHAT_ID
         sync: false
 
-      # Mini App (Vercel) manzili
+      # IXTIYORIY: Mini App alohida hostingda bo'lsa (masalan Vercel) — uning
+      # manzili. BO'SH QOLDIRSANGIZ: Mini App shu servisning o'zidan
+      # tarqatiladi va manzil RENDER_EXTERNAL_URL dan avtomatik olinadi.
+      # Namunaviy qiymatlar (example.com, [MR_FOOD_VERCEL_URL]) e'tiborga olinmaydi.
       - key: MINI_APP_URL
         sync: false
 

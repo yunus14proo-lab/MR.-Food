@@ -31,6 +31,13 @@ function printStartupSummary(repoInfo, botInfo) {
     `  Port         : ${env.port}`,
     `  Baza         : ${repoInfo.driver === 'prisma' ? 'PostgreSQL (Prisma)' : `JSON fayl (${repoInfo.path})`}`,
     `  Mini App URL : ${env.miniAppUrl}${env.miniAppUrlIsValid ? '' : '  <-- HALI SOZLANMAGAN'}`,
+    `  Mini App     : ${
+      env.miniApp.bundled
+        ? env.miniAppUrlSource === 'self'
+          ? "shu servisdan tarqatilmoqda (/)"
+          : 'shu servisda bor, lekin MINI_APP_URL boshqa manzilni ko’rsatmoqda'
+        : 'tarqatilmayapti (faqat API)'
+    }`,
     `  Bot          : ${botInfo.ok ? `@${botInfo.username} (${botInfo.mode})` : `o'chirilgan (${botInfo.mode})`}`,
     `  Oshxona guruh: ${
       env.telegram.hasKitchenChat ? env.telegram.kitchenChatId : "ULANMAGAN (MR_FOOD_KITCHEN_CHAT_ID bo'sh)"
