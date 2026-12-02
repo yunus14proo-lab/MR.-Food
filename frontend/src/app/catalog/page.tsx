@@ -7,9 +7,11 @@ import { CategoryTabs, SearchBar } from '@/components/catalog/SearchBar';
 import { SectionTitle, Skeleton } from '@/components/ui/GlassCard';
 import { useDebounced } from '@/hooks';
 import { allProducts, searchProducts, useMenuStore } from '@/store/menuStore';
+import { useT } from '@/store/langStore';
 import { useUiStore } from '@/store/uiStore';
 
 export default function CatalogPage() {
+  const { t, text } = useT();
   const menu = useMenuStore((state) => state.menu);
   const loading = useMenuStore((state) => state.loading);
 
@@ -46,7 +48,7 @@ export default function CatalogPage() {
           <span className="mb-3 text-[56px]" aria-hidden>
             🔍
           </span>
-          <p className="mb-1 text-[16px] font-bold">Hech narsa topilmadi</p>
+          <p className="mb-1 text-[16px] font-bold">{t('catalog.nothingFound')}</p>
           <p className="max-w-[16rem] text-[13px] text-muted">
             Boshqa nom bilan qidirib ko‘ring yoki kategoriyani almashtiring.
           </p>
@@ -56,8 +58,8 @@ export default function CatalogPage() {
           {(menu?.categories ?? []).map((category) => (
             <section key={category.id}>
               <SectionTitle
-                title={`${category.emoji} ${category.name}`}
-                subtitle={category.description}
+                title={`${category.emoji} ${text(category.name, category.i18n)}`}
+                subtitle={text(category.description, category.i18n, 'description')}
               />
               <div className="grid grid-cols-2 gap-3">
                 {category.items.map((product) => (

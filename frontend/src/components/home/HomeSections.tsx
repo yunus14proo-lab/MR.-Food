@@ -6,12 +6,15 @@ import { ProductCard } from '@/components/catalog/ProductCard';
 import { GlassCard, SectionTitle, Skeleton } from '@/components/ui/GlassCard';
 import { useTelegramUser } from '@/hooks';
 import { cn } from '@/lib/cn';
+import { deliveryConfig } from '@/lib/delivery';
 import { hapticSelection } from '@/lib/telegram';
+import { useT } from '@/store/langStore';
 import { popularProducts, useMenuStore } from '@/store/menuStore';
 import { useUiStore } from '@/store/uiStore';
 
 export function HeroWelcome() {
   const { user } = useTelegramUser();
+  const { t } = useT();
   const menu = useMenuStore((state) => state.menu);
   const router = useRouter();
 
@@ -22,15 +25,13 @@ export function HeroWelcome() {
 
       <div className="relative p-5">
         <p className="mb-1 text-[12px] font-bold uppercase tracking-wider text-brand-500">
-          {user?.first_name ? `Salom, ${user.first_name}! 👋` : 'Xush kelibsiz! 👋'}
+          {user?.first_name ? `${t('top.greeting')}, ${user.first_name}! 👋` : `${t('home.welcome')} 👋`}
         </p>
         <h1 className="mb-1.5 text-[25px] font-black leading-tight tracking-tight">
-          Issiq pizzalar,
-          <br />
-          sersuv burgerlar 🍕
+          {t('home.heroTitle')} 🍕
         </h1>
         <p className="mb-4 max-w-[17rem] text-[13.5px] leading-relaxed text-muted">
-          {menu?.brand.tagline ?? 'Mazali lavashlar va tezkor yetkazib berish'} — bir necha bosishda buyurtma qiling.
+          {t('home.heroText')}
         </p>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -42,7 +43,7 @@ export function HeroWelcome() {
             }}
             className="press rounded-3xl bg-gradient-to-br from-flame-500 to-brand-600 px-5 py-2.5 text-[14px] font-bold text-white shadow-lift"
           >
-            Menyuni ochish
+            {t('home.openMenu')}
           </button>
           <span className="glass rounded-3xl px-3.5 py-2 text-[12px] font-bold">
             🕒 {menu?.brand.workHours ?? '09:00 - 23:00'}
@@ -57,9 +58,16 @@ export function HeroWelcome() {
   );
 }
 
+/** Yetkazib berish shartlari: narx va bepul bo'lish chegarasi. */
 export function FreeDeliveryBanner() {
   const menu = useMenuStore((state) => state.menu);
-  const note = menu?.delivery.freeDeliveryNote ?? "Bo'ston ichida bepul yetkazib berish";
+  const { t, money, lang } = useT();
+
+  const config = deliveryConfig(menu);
+  const notes = menu?.delivery?.notes?.[lang];
+
+  const title = notes?.free ?? t('cart.freeDeliveryReached');
+  const subtitle = notes?.fee ?? `${t('cart.delivery')}: ${money(config.fee)}`;
 
   return (
     <div className="relative overflow-hidden rounded-4xl bg-gradient-to-r from-emerald-500 via-emerald-400 to-amber-400 p-[1.5px] shadow-lift">
@@ -68,11 +76,11 @@ export function FreeDeliveryBanner() {
           🛵
         </span>
         <div className="min-w-0 flex-1">
-          <p className="text-[14px] font-extrabold leading-tight">{note}</p>
-          <p className="text-[11.5px] text-muted">Yetkazish narxi: 0 so‘m · Minimal summa yo‘q</p>
+          <p className="text-[14px] font-extrabold leading-tight">{title}</p>
+          <p className="text-[11.5px] text-muted">{subtitle}</p>
         </div>
-        <span className="shrink-0 rounded-full bg-emerald-500/15 px-2.5 py-1 text-[11px] font-black text-emerald-600 dark:text-emerald-300">
-          BEPUL
+        <span className="shrink-0 rounded-full bg-emerald-500/15 px-2.5 py-1 text-[11px] font-black uppercase text-emerald-600 dark:text-emerald-300">
+          {money(config.freeFrom, false)}+
         </span>
       </div>
     </div>
@@ -84,6 +92,7 @@ export function CategoryGrid() {
   const menu = useMenuStore((state) => state.menu);
   const loading = useMenuStore((state) => state.loading);
   const setActiveCategory = useUiStore((state) => state.setActiveCategory);
+  const { text, lang } = useT();
 
   if (loading && !menu) {
     return (
@@ -115,8 +124,11 @@ export function CategoryGrid() {
           <span className="text-[26px] leading-none" aria-hidden>
             {category.emoji}
           </span>
-          <span className="line-clamp-2 text-center text-[11.5px] font-bold leading-tight">{category.name}</span>
-          <span className="text-[10px] text-muted">{category.itemsCount} ta</span>
+          <span className="line-clamp-2 text-center text-[11.5px] font-bold leading-tight">{text(category.name, category.i18n)}</span>
+          <span className="text-[10px] text-muted">
+            {category.itemsCount}
+            {lang === 'uz' ? ' ta' : ''}
+          </span>
         </button>
       ))}
     </div>

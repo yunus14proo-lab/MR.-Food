@@ -11,6 +11,7 @@ import { TopBar } from '@/components/layout/TopBar';
 import { OnboardingOverlay } from '@/components/onboarding/OnboardingOverlay';
 import { ToastHost } from '@/components/ui/Toast';
 import { initTelegram } from '@/lib/telegram';
+import { useLangStore } from '@/store/langStore';
 import { useMenuStore } from '@/store/menuStore';
 import { useOnboardingStore } from '@/store/onboardingStore';
 
@@ -22,6 +23,7 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const loadMenu = useMenuStore((state) => state.load);
   const hydrateOnboarding = useOnboardingStore((state) => state.hydrate);
+  const hydrateLang = useLangStore((state) => state.hydrate);
 
   // Admin panel — mijoz qobig'isiz (onboarding, savat paneli, pastki menyu yo'q)
   const isAdmin = (pathname || '').startsWith('/admin');
@@ -30,10 +32,12 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
     const { colorScheme } = initTelegram();
     document.documentElement.classList.toggle('dark', colorScheme === 'dark');
 
+    void hydrateLang();
+
     if (isAdmin) return;
     void loadMenu();
     void hydrateOnboarding();
-  }, [loadMenu, hydrateOnboarding, isAdmin]);
+  }, [loadMenu, hydrateOnboarding, hydrateLang, isAdmin]);
 
   if (isAdmin) {
     return (

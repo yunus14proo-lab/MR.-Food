@@ -137,15 +137,16 @@ const ORDER_BUMP = {
   ],
 };
 
-/** Yetkazib berish hududlari. Bo'ston ichida — BEPUL. */
+/**
+ * Yetkazib berish hududlari.
+ * Narx `src/config/env.js` dagi delivery.fee / delivery.freeFrom orqali
+ * hisoblanadi: summa chegaradan kam bo'lsa `fee`, aks holda BEPUL.
+ */
 const DELIVERY_ZONES = [
   {
     id: 'boston',
     name: "Bo'ston",
-    fee: 0,
-    isFree: true,
     isDefault: true,
-    note: "Bo'ston ichida bepul yetkazib berish",
   },
 ];
 

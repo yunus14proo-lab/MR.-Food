@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/Button';
 import { GlassCard } from '@/components/ui/GlassCard';
 import { formatPrice } from '@/lib/format';
+import { useT } from '@/store/langStore';
 import type { DataSource, Order } from '@/types';
 
 interface OrderSuccessProps {
@@ -15,6 +16,7 @@ interface OrderSuccessProps {
 
 export function OrderSuccess({ order, source, onNewOrder }: OrderSuccessProps) {
   const router = useRouter();
+  const { t, money } = useT();
 
   return (
     <div className="animate-fade-up space-y-4 pt-6">
@@ -24,7 +26,7 @@ export function OrderSuccess({ order, source, onNewOrder }: OrderSuccessProps) {
         </div>
         <h1 className="mb-1.5 text-[24px] font-black leading-tight tracking-tight">Buyurtma qabul qilindi!</h1>
         <p className="max-w-xs text-[14px] leading-relaxed text-muted">
-          Operatorlarimiz tez orada siz bilan bog‘lanadi. Yoqimli ishtaha! 🍕
+          {t('success.willCall')} 🍕
         </p>
       </div>
 
@@ -44,16 +46,16 @@ export function OrderSuccess({ order, source, onNewOrder }: OrderSuccessProps) {
         </div>
 
         <div className="flex items-center justify-between gap-3">
-          <span className="text-[12.5px] font-semibold text-muted">Yetkazib berish</span>
+          <span className="text-[12.5px] font-semibold text-muted">{t('success.delivery')}</span>
           <span className="text-[13.5px] font-bold text-emerald-600 dark:text-emerald-400">
-            {order.totals.deliveryFee === 0 ? 'Bepul (Bo‘ston)' : formatPrice(order.totals.deliveryFee)}
+            {order.totals.deliveryFee === 0 ? t('common.free') : money(order.totals.deliveryFee)}
           </span>
         </div>
 
         <div className="border-t border-white/50 pt-2 dark:border-white/10">
           <div className="flex items-center justify-between gap-3">
-            <span className="text-[13px] font-bold">Jami</span>
-            <span className="text-[19px] font-black">{formatPrice(order.totals.total)}</span>
+            <span className="text-[13px] font-bold">{t('success.total')}</span>
+            <span className="text-[19px] font-black">{money(order.totals.total)}</span>
           </div>
         </div>
       </GlassCard>
@@ -69,7 +71,7 @@ export function OrderSuccess({ order, source, onNewOrder }: OrderSuccessProps) {
                 {item.isBump && <span className="text-brand-500"> · taklif</span>}
                 <span className="text-muted"> × {item.quantity}</span>
               </span>
-              <span className="shrink-0 font-bold">{formatPrice(item.lineTotal)}</span>
+              <span className="shrink-0 font-bold">{money(item.lineTotal)}</span>
             </li>
           ))}
         </ul>

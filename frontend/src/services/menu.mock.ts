@@ -217,12 +217,35 @@ export function buildMockMenu(): Menu {
       miniAppUrl: null,
     },
     delivery: {
-      fee: 0,
-      isFree: true,
-      freeDeliveryNote: "Bo'ston ichida bepul yetkazib berish",
+      // Demo rejimi ham backend bilan bir xil qoidada ishlaydi:
+      // 100 000 so'mgacha — 5 000 so'm, undan yuqori — bepul.
+      fee: 5000,
+      freeFrom: 100_000,
+      isFree: false,
+      freeDeliveryNote: "Yetkazib berish 5 000 so'm · 100 000 so'mdan bepul",
+      notes: {
+        uz: {
+          short: "Yetkazib berish 5 000 so'm · 100 000 so'mdan bepul",
+          fee: "Yetkazib berish — 5 000 so'm",
+          free: "100 000 so'mdan yuqori buyurtmalarga yetkazib berish BEPUL",
+          badge: 'Bepul yetkazish',
+        },
+        ru: {
+          short: 'Доставка 5 000 сум · от 100 000 сум бесплатно',
+          fee: 'Доставка — 5 000 сум',
+          free: 'При заказе от 100 000 сум доставка БЕСПЛАТНО',
+          badge: 'Бесплатная доставка',
+        },
+        en: {
+          short: 'Delivery 5 000 UZS · free from 100 000 UZS',
+          fee: 'Delivery — 5 000 UZS',
+          free: 'Orders from 100 000 UZS get FREE delivery',
+          badge: 'Free delivery',
+        },
+      },
       minOrderAmount: 0,
       defaultZoneId: 'boston',
-      zones: [{ id: 'boston', name: "Bo'ston", fee: 0, isFree: true, isDefault: true, note: "Bo'ston ichida bepul yetkazib berish" }],
+      zones: [{ id: 'boston', name: "Bo'ston", fee: 5000, isDefault: true }],
       types: [
         { id: 'delivery', name: 'Yetkazib berish', isDefault: true },
         { id: 'pickup', name: 'Olib ketish', fee: 0 },
@@ -237,6 +260,10 @@ export function buildMockMenu(): Menu {
       enabled: true,
       title: 'Buyurtmangizga qo’shimcha qo’shamizmi?',
       subtitle: 'Faqat hozir — chegirmali narxda',
+      i18n: {
+        ru: { title: 'Добавим кое-что к заказу?', subtitle: 'Только сейчас — со скидкой' },
+        en: { title: 'Add something to your order?', subtitle: 'Right now — at a discount' },
+      },
       offers,
     },
     pizzaSizes: PIZZA_SIZES,

@@ -7,75 +7,126 @@ import { Button } from '@/components/ui/Button';
 import { useLockBodyScroll } from '@/hooks';
 import { cn } from '@/lib/cn';
 import { hapticImpact, hapticSelection, showBackButton } from '@/lib/telegram';
+import { useLangStore } from '@/store/langStore';
 import { useUiStore } from '@/store/uiStore';
+
+type Localized = { uz: string; ru: string; en: string };
 
 interface Story {
   id: string;
-  label: string;
+  label: Localized;
   emoji: string;
   ring: string;
   gradient: string;
-  title: string;
-  text: string;
-  cta?: { label: string; categoryId: string };
+  title: Localized;
+  text: Localized;
+  cta?: { label: Localized; categoryId: string };
 }
 
 export const STORIES: Story[] = [
   {
     id: 'free-delivery',
-    label: 'Bepul',
+    label: { uz: 'Yetkazish', ru: 'Доставка', en: 'Delivery' },
     emoji: '🛵',
     ring: 'from-emerald-400 to-amber-400',
     gradient: 'from-emerald-500 via-emerald-400 to-amber-400',
-    title: "Bo‘ston ichida bepul yetkazish",
-    text: 'Buyurtma summasidan qat’i nazar — Bo‘ston hududiga yetkazib berish 0 so‘m. Qo‘shimcha to‘lov yo‘q.',
-    cta: { label: 'Menyuni ko‘rish', categoryId: 'all' },
+    title: {
+      uz: '100 000 so‘mdan — bepul',
+      ru: 'От 100 000 сум — бесплатно',
+      en: 'Free from 100,000 UZS',
+    },
+    text: {
+      uz: 'Yetkazib berish 5 000 so‘m. Buyurtma 100 000 so‘m va undan yuqori bo‘lsa — bepul. Olib ketish esa doimo bepul.',
+      ru: 'Доставка 5 000 сум. При заказе от 100 000 сум — бесплатно. Самовывоз всегда бесплатный.',
+      en: 'Delivery is 5,000 UZS. Orders of 100,000 UZS or more ship free. Pickup is always free.',
+    },
+    cta: {
+      label: { uz: 'Menyuni ko‘rish', ru: 'Смотреть меню', en: 'See the menu' },
+      categoryId: 'all',
+    },
   },
   {
     id: 'pizza-hit',
-    label: 'Pizza hit',
+    label: { uz: 'Pizza hit', ru: 'Хит пиццы', en: 'Pizza hit' },
     emoji: '🍕',
     ring: 'from-flame-500 to-brand-600',
     gradient: 'from-flame-500 via-brand-500 to-brand-700',
-    title: 'Pizza assarti — eng mashhur',
-    text: 'Barcha to‘ldirmalardan biroz: 4 xil o‘lchamda, 55 000 so‘mdan boshlab. Family o‘lcham — katta davra uchun.',
-    cta: { label: 'Pizzalarni ko‘rish', categoryId: 'pizzalar' },
+    title: {
+      uz: 'Pizza assarti — eng mashhur',
+      ru: 'Пицца ассорти — самая популярная',
+      en: 'Assorted pizza — our most popular',
+    },
+    text: {
+      uz: 'Barcha to‘ldirmalardan biroz: 4 xil o‘lchamda, 55 000 so‘mdan boshlab. Family o‘lcham — katta davra uchun.',
+      ru: 'Понемногу всего: 4 размера, от 55 000 сум. Семейный размер — для большой компании.',
+      en: 'A bit of everything: four sizes from 55,000 UZS. The family size suits a big table.',
+    },
+    cta: {
+      label: { uz: 'Pizzalarni ko‘rish', ru: 'Смотреть пиццы', en: 'See the pizzas' },
+      categoryId: 'pizzalar',
+    },
   },
   {
     id: 'burger',
-    label: 'Burger',
+    label: { uz: 'Burger', ru: 'Бургер', en: 'Burger' },
     emoji: '🍔',
     ring: 'from-amber-400 to-flame-500',
     gradient: 'from-amber-400 via-flame-500 to-brand-600',
-    title: 'Bigburger cheeze',
-    text: 'Ikki qatlam sersuv kotlet, ikki bo‘lak cheddar va maxsus sous — 48 000 so‘m.',
-    cta: { label: 'Burgerlarni ko‘rish', categoryId: 'burgerlar' },
+    title: { uz: 'Bigburger cheeze', ru: 'Биг бургер с сыром', en: 'Big cheeseburger' },
+    text: {
+      uz: 'Ikki qatlam sersuv kotlet, ikki bo‘lak cheddar va maxsus sous — 48 000 so‘m.',
+      ru: 'Две сочные котлеты, два ломтика чеддера и фирменный соус — 48 000 сум.',
+      en: 'Two juicy patties, two slices of cheddar and our signature sauce — 48,000 UZS.',
+    },
+    cta: {
+      label: { uz: 'Burgerlarni ko‘rish', ru: 'Смотреть бургеры', en: 'See the burgers' },
+      categoryId: 'burgerlar',
+    },
   },
   {
     id: 'lavash',
-    label: 'Lavash',
+    label: { uz: 'Lavash', ru: 'Лаваш', en: 'Lavash' },
     emoji: '🌯',
     ring: 'from-brand-400 to-amber-400',
     gradient: 'from-brand-500 via-flame-500 to-amber-400',
-    title: 'Lavash tandir',
-    text: 'Tandirda tayyorlangan maxsus lavash — 36 000 so‘m. Bir marta tatib ko‘rsangiz, qaytib so‘raysiz.',
-    cta: { label: 'Lavashlarni ko‘rish', categoryId: 'lavash' },
+    title: { uz: 'Lavash tandir', ru: 'Лаваш тандыр', en: 'Tandoor lavash' },
+    text: {
+      uz: 'Tandirda tayyorlangan maxsus lavash — 36 000 so‘m. Bir marta tatib ko‘rsangiz, qaytib so‘raysiz.',
+      ru: 'Особый лаваш из тандыра — 36 000 сум. Попробуете раз — закажете снова.',
+      en: 'A special lavash baked in the tandoor — 36,000 UZS. One taste and you will order it again.',
+    },
+    cta: {
+      label: { uz: 'Lavashlarni ko‘rish', ru: 'Смотреть лаваши', en: 'See the lavash' },
+      categoryId: 'lavash',
+    },
   },
   {
     id: 'combo',
-    label: 'Snek',
+    label: { uz: 'Snek', ru: 'Снек', en: 'Snack' },
     emoji: '🍟',
     ring: 'from-amber-300 to-amber-600',
     gradient: 'from-amber-400 via-amber-500 to-flame-500',
-    title: 'Kartoshka Fri — 12 000',
-    text: 'Savatchada chegirmali taklif: Kartoshka Fri 15 000 o‘rniga 12 000 so‘m. Buyurtmani tasdiqlashdan oldin qo‘shish mumkin.',
-    cta: { label: 'Sneklarni ko‘rish', categoryId: 'snaklar' },
+    title: {
+      uz: 'Kartoshka Fri — 12 000',
+      ru: 'Картофель фри — 12 000',
+      en: 'French fries — 12,000',
+    },
+    text: {
+      uz: 'Savatchada chegirmali taklif: Kartoshka Fri 15 000 o‘rniga 12 000 so‘m. Buyurtmani tasdiqlashdan oldin qo‘shish mumkin.',
+      ru: 'Скидка в корзине: картофель фри за 12 000 сум вместо 15 000. Можно добавить перед подтверждением заказа.',
+      en: 'A cart-only deal: french fries for 12,000 UZS instead of 15,000. Add it before you confirm the order.',
+    },
+    cta: {
+      label: { uz: 'Sneklarni ko‘rish', ru: 'Смотреть снеки', en: 'See the snacks' },
+      categoryId: 'snaklar',
+    },
   },
 ];
 
 const STORY_DURATION_MS = 5200;
 
 export function StoriesRail() {
+  const lang = useLangStore((state) => state.lang);
   const openStory = useUiStore((state) => state.openStory);
 
   return (
@@ -95,7 +146,7 @@ export function StoriesRail() {
               {story.emoji}
             </span>
           </span>
-          <span className="w-full truncate text-center text-[11px] font-semibold">{story.label}</span>
+          <span className="w-full truncate text-center text-[11px] font-semibold">{story.label[lang]}</span>
         </button>
       ))}
     </div>
@@ -104,6 +155,7 @@ export function StoriesRail() {
 
 export function StoryViewer() {
   const router = useRouter();
+  const lang = useLangStore((state) => state.lang);
   const activeStory = useUiStore((state) => state.activeStory);
   const closeStory = useUiStore((state) => state.closeStory);
   const openStory = useUiStore((state) => state.openStory);
@@ -205,8 +257,8 @@ export function StoryViewer() {
           <span className="animate-float mb-6 text-[88px] drop-shadow-xl" aria-hidden>
             {story.emoji}
           </span>
-          <h2 className="mb-3 text-[27px] font-black leading-tight drop-shadow">{story.title}</h2>
-          <p className="max-w-sm text-[15px] font-medium leading-relaxed text-white/90">{story.text}</p>
+          <h2 className="mb-3 text-[27px] font-black leading-tight drop-shadow">{story.title[lang]}</h2>
+          <p className="max-w-sm text-[15px] font-medium leading-relaxed text-white/90">{story.text[lang]}</p>
         </div>
       </div>
 
@@ -223,7 +275,7 @@ export function StoryViewer() {
               router.push('/catalog');
             }}
           >
-            {story.cta.label}
+            {story.cta.label[lang]}
           </Button>
         </div>
       )}

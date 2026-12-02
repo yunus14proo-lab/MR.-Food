@@ -226,7 +226,8 @@ function buildCustomer(body) {
     deliveryType: deliveryType.id,
     deliveryZoneId: zone.id,
     deliveryZone: zone.name,
-    deliveryFee: deliveryType.id === 'pickup' ? 0 : Number(zone.fee ?? env.delivery.fee) || 0,
+    // Narx buyurtma summasiga bog'liq — createOrder'da hisoblanadi
+    deliveryFee: 0,
     paymentMethod: paymentMethod.id,
   };
 }
@@ -239,7 +240,13 @@ async function createOrder(body, context = {}) {
 
   const itemsTotal = items.reduce((sum, item) => sum + item.lineTotal, 0);
   const bumpTotal = bumpItems.reduce((sum, item) => sum + item.lineTotal, 0);
-  const total = itemsTotal + bumpTotal + customer.deliveryFee;
+
+  // Yetkazib berish narxi SERVERDA hisoblanadi (mijoz yuborgan qiymat emas):
+  // summa chegaradan kam bo'lsa fee, aks holda bepul. Olib ketish — doimo 0.
+  const goodsTotal = itemsTotal + bumpTotal;
+  customer.deliveryFee = menuService.calcDeliveryFee(goodsTotal, customer.deliveryType);
+
+  const total = goodsTotal + customer.deliveryFee;
 
   if (env.delivery.minOrderAmount > 0 && itemsTotal + bumpTotal < env.delivery.minOrderAmount) {
     throw new ValidationError(

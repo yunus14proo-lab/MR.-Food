@@ -1,6 +1,7 @@
 'use client';
 
 import { cn } from '@/lib/cn';
+import { useT } from '@/store/langStore';
 import { hapticSelection } from '@/lib/telegram';
 
 interface StepperProps {
@@ -14,6 +15,7 @@ interface StepperProps {
 
 /** Miqdor tanlash (− 2 +). */
 export function Stepper({ value, onChange, min = 1, max = 30, size = 'md', className }: StepperProps) {
+  const { t } = useT();
   const button =
     size === 'sm'
       ? 'h-8 w-8 text-lg'
@@ -34,7 +36,7 @@ export function Stepper({ value, onChange, min = 1, max = 30, size = 'md', class
     >
       <button
         type="button"
-        aria-label="Kamaytirish"
+        aria-label={t('a11y.decrease')}
         onClick={() => change(value - 1)}
         disabled={value <= min}
         className={cn(
@@ -52,7 +54,7 @@ export function Stepper({ value, onChange, min = 1, max = 30, size = 'md', class
 
       <button
         type="button"
-        aria-label="Ko'paytirish"
+        aria-label={t('a11y.increase')}
         onClick={() => change(value + 1)}
         disabled={value >= max}
         className={cn(

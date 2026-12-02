@@ -3,9 +3,10 @@
 import { useRouter, usePathname } from 'next/navigation';
 
 import { useMounted } from '@/hooks';
-import { formatPrice } from '@/lib/format';
+
 import { hapticImpact } from '@/lib/telegram';
-import { selectItemsCount, selectTotal, useCartStore } from '@/store/cartStore';
+import { selectGoodsTotal, selectItemsCount, useCartStore } from '@/store/cartStore';
+import { useT } from '@/store/langStore';
 
 /**
  * Mobil ekranga moslashgan sticky savatcha paneli.
@@ -17,7 +18,8 @@ export function StickyCartBar() {
   const mounted = useMounted();
 
   const count = useCartStore(selectItemsCount);
-  const total = useCartStore(selectTotal);
+  const total = useCartStore(selectGoodsTotal);
+  const { t, money } = useT();
 
   if (!mounted || count === 0 || pathname === '/cart') return null;
 
@@ -39,11 +41,11 @@ export function StickyCartBar() {
         </span>
 
         <span className="flex-1 text-left">
-          <span className="block text-[11px] font-semibold uppercase tracking-wide text-white/80">Savatcha</span>
-          <span className="block text-[15px] font-extrabold">{formatPrice(total)}</span>
+          <span className="block text-[11px] font-semibold uppercase tracking-wide text-white/80">{t('cart.title')}</span>
+          <span className="block text-[15px] font-extrabold">{money(total)}</span>
         </span>
 
-        <span className="rounded-2xl bg-white/20 px-3 py-2 text-[13px] font-bold">Buyurtma →</span>
+        <span className="rounded-2xl bg-white/20 px-3 py-2 text-[13px] font-bold">{t('cart.checkout')} →</span>
       </button>
     </div>
   );

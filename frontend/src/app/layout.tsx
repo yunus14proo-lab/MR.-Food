@@ -7,7 +7,7 @@ import './globals.css';
 export const metadata: Metadata = {
   title: 'MR. FooD — Buyurtma',
   description:
-    "Issiq va sersuv pizzalar, mazali burgerlar, lavashlar. Bo'ston ichida bepul yetkazib berish.",
+    "Issiq va sersuv pizzalar, mazali burgerlar, lavashlar. Yetkazib berish 5 000 so'm, 100 000 so'mdan bepul.",
   applicationName: 'MR. FooD',
   manifest: undefined,
 };

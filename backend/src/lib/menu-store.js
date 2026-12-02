@@ -53,6 +53,10 @@ async function refresh({ seed = true } = {}) {
     if (!raw && seed) {
       const result = await menuRepo.seedFromStatic(staticMenu);
       if (result.seeded) raw = await menuRepo.loadRawCategories();
+    } else if (raw && seed) {
+      // Menyu allaqachon bazada — yetishmayotgan tarjimalarni to'ldiramiz
+      const result = await menuRepo.fillMissingTranslations();
+      if (result.filled > 0) raw = await menuRepo.loadRawCategories();
     }
 
     if (raw && raw.length > 0) {

@@ -11,11 +11,13 @@ import { Button } from '@/components/ui/Button';
 import { SectionTitle, Skeleton } from '@/components/ui/GlassCard';
 import { useMounted } from '@/hooks';
 import { selectItemsCount, useCartStore } from '@/store/cartStore';
+import { useT } from '@/store/langStore';
 import type { DataSource, Order } from '@/types';
 
 export default function CartPage() {
   const router = useRouter();
   const mounted = useMounted();
+  const { t } = useT();
 
   const lines = useCartStore((state) => state.lines);
   const count = useCartStore(selectItemsCount);
@@ -52,12 +54,12 @@ export default function CartPage() {
         <span className="animate-float mb-4 text-[64px]" aria-hidden>
           🛒
         </span>
-        <h1 className="mb-1.5 text-[20px] font-black tracking-tight">Savatcha bo‘sh</h1>
+        <h1 className="mb-1.5 text-[20px] font-black tracking-tight">{t('cart.empty')}</h1>
         <p className="mb-6 max-w-[17rem] text-[13.5px] leading-relaxed text-muted">
-          Issiq pizzalar, sersuv burgerlar va mazali lavashlar sizni kutmoqda. Bo‘ston ichida yetkazish bepul!
+          {t('cart.emptyText')}
         </p>
         <Button size="lg" onClick={() => router.push('/catalog')}>
-          Menyuni ochish
+          {t('cart.toMenu')}
         </Button>
       </div>
     );
@@ -67,15 +69,15 @@ export default function CartPage() {
     <div className="space-y-5 pt-1">
       <section>
         <SectionTitle
-          title="Savatcha"
-          subtitle={`${count} ta mahsulot`}
+          title={t('cart.title')}
+          subtitle={`${count} × ${t('cart.items')}`}
           action={
             <button
               type="button"
               onClick={clearCart}
               className="press text-[12.5px] font-bold text-muted"
             >
-              Tozalash
+              {t('cart.clear')}
             </button>
           }
         />
@@ -89,7 +91,7 @@ export default function CartPage() {
       <OrderBumpCard />
 
       <section>
-        <SectionTitle title="Buyurtmani tasdiqlash" subtitle="Ma’lumotlarni to‘ldiring" />
+        <SectionTitle title={t('checkout.title')} subtitle={t('checkout.subtitle')} />
         <CheckoutForm onSuccess={(order, source) => setPlaced({ order, source })} />
       </section>
     </div>

@@ -25,6 +25,10 @@ export type AdminProduct = {
   categoryId: string;
   name: string;
   description: string;
+  nameRu?: string | null;
+  nameEn?: string | null;
+  descriptionRu?: string | null;
+  descriptionEn?: string | null;
   price: number | null;
   imageUrl: string | null;
   isAvailable: boolean;
@@ -123,6 +127,10 @@ export function saveProduct(product: {
   categoryId: string;
   name: string;
   description?: string;
+  nameRu?: string;
+  nameEn?: string;
+  descriptionRu?: string;
+  descriptionEn?: string;
   price?: number | null;
   imageUrl?: string | null;
   isAvailable?: boolean;

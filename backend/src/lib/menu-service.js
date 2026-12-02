@@ -9,6 +9,7 @@ const {
   DELIVERY_TYPES,
   PAYMENT_METHODS,
 } = require('../data/menu');
+const { CATEGORY_TRANSLATIONS, PRODUCT_TRANSLATIONS, SIZE_TRANSLATIONS, BUMP_TRANSLATIONS } = require('../data/menu-i18n');
 // Kategoriyalar statik fayldan EMAS, menu-store'dan olinadi:
 // baza to'ldirilgan bo'lsa — bazadan, aks holda statik menyudan.
 const menuStore = require('./menu-store');
@@ -39,6 +40,95 @@ function resolveImage(imageUrl, categoryId, productId) {
   return value;
 }
 
+/**
+ * Tarjimalarni yig'adi: avval bazadagi qiymat (admin kiritgan), bo'lmasa
+ * `menu-i18n.js` dagi tayyor tarjima, u ham bo'lmasa — bo'sh (frontend
+ * o'zbekcha matnga qaytadi).
+ */
+function buildI18n(entity, fallback) {
+  const fromDb = entity.i18n || {};
+  const pickLang = (lang) => ({
+    name: (fromDb[lang] && fromDb[lang].name) || (fallback && fallback[lang] && fallback[lang].name) || '',
+    description:
+      (fromDb[lang] && fromDb[lang].description) ||
+      (fallback && fallback[lang] && fallback[lang].description) ||
+      '',
+  });
+  return { ru: pickLang('ru'), en: pickLang('en') };
+}
+
+/* ------------------------- Yetkazib berish narxi ------------------------ */
+
+/**
+ * Buyurtma summasiga qarab yetkazib berish narxi.
+ *   summa < freeFrom  -> fee
+ *   summa >= freeFrom -> 0 (bepul)
+ * `pickup` (olib ketish) doimo bepul.
+ *
+ * YAGONA MANBA: savat, checkout, buyurtma va Telegram xabarlari shu funksiyaga
+ * tayanadi, shuning uchun hamma joyda bir xil natija chiqadi.
+ */
+function calcDeliveryFee(goodsTotal, deliveryTypeId = 'delivery') {
+  if (deliveryTypeId === 'pickup') return 0;
+  const amount = Number(goodsTotal) || 0;
+  const freeFrom = env.delivery.freeFrom;
+  if (freeFrom > 0 && amount >= freeFrom) return 0;
+  return env.delivery.fee;
+}
+
+/** Bepul yetkazishgacha qancha qoldi (0 bo'lsa — allaqachon bepul). */
+function amountUntilFreeDelivery(goodsTotal) {
+  const freeFrom = env.delivery.freeFrom;
+  if (freeFrom <= 0) return 0;
+  return Math.max(0, freeFrom - (Number(goodsTotal) || 0));
+}
+
+function formatSum(amount) {
+  return new Intl.NumberFormat('ru-RU').format(amount).replace(/ /g, ' ');
+}
+
+/** Uch tilda yetkazib berish matnlari (frontend va bot shu yerdan oladi). */
+function deliveryNotes() {
+  const fee = formatSum(env.delivery.fee);
+  const from = formatSum(env.delivery.freeFrom);
+  return {
+    uz: {
+      short: `Yetkazib berish ${fee} so'm · ${from} so'mdan bepul`,
+      fee: `Yetkazib berish — ${fee} so'm`,
+      free: `${from} so'mdan yuqori buyurtmalarga yetkazib berish BEPUL`,
+      badge: 'Bepul yetkazish',
+    },
+    ru: {
+      short: `Доставка ${fee} сум · от ${from} сум бесплатно`,
+      fee: `Доставка — ${fee} сум`,
+      free: `При заказе от ${from} сум доставка БЕСПЛАТНО`,
+      badge: 'Бесплатная доставка',
+    },
+    en: {
+      short: `Delivery ${fee} UZS · free from ${from} UZS`,
+      fee: `Delivery — ${fee} UZS`,
+      free: `Orders from ${from} UZS get FREE delivery`,
+      badge: 'Free delivery',
+    },
+  };
+}
+
+function buildDeliveryInfo(defaultZone) {
+  const notes = deliveryNotes();
+  return {
+    fee: env.delivery.fee,
+    // Shu summadan boshlab yetkazib berish bepul
+    freeFrom: env.delivery.freeFrom,
+    isFree: env.delivery.fee === 0,
+    freeDeliveryNote: notes.uz.short,
+    notes,
+    minOrderAmount: env.delivery.minOrderAmount,
+    defaultZoneId: defaultZone.id,
+    zones: DELIVERY_ZONES.map((zone) => ({ ...zone, fee: env.delivery.fee, freeFrom: env.delivery.freeFrom })),
+    types: DELIVERY_TYPES,
+  };
+}
+
 /** Katalogni bir marta qurib, keshda saqlaydi. */
 function buildCatalog() {
   const categories = menuStore.getCategories().map((category) => {
@@ -54,9 +144,14 @@ function buildCatalog() {
             const size =
               (itemSizes && itemSizes[index]) ||
               PIZZA_SIZES[index] || { id: `size-${index + 1}`, label: `#${index + 1}` };
+            const sizeI18n = SIZE_TRANSLATIONS[size.id];
             return {
               sizeId: size.id,
               sizeLabel: size.label,
+              sizeLabelI18n: {
+                ru: (sizeI18n && sizeI18n.ru) || size.label,
+                en: (sizeI18n && sizeI18n.en) || size.label,
+              },
               shortLabel: size.shortLabel,
               diameter: size.diameter,
               slices: size.slices,
@@ -77,6 +172,8 @@ function buildCatalog() {
         // bo'lmasa — an'anaviy /images/mr-food/... yo'li.
         image: resolveImage(item.imageUrl, category.id, item.id),
         imageUrl: item.imageUrl || null,
+        // Tarjimalar: bo'sh maydon bo'lsa frontend o'zbekcha matnga qaytadi
+        i18n: buildI18n(item, PRODUCT_TRANSLATIONS[item.id]),
         currency: CURRENCY,
         hasSizes,
         price: hasSizes ? null : item.price,
@@ -92,6 +189,7 @@ function buildCatalog() {
       name: category.name,
       emoji: category.emoji || '',
       description: category.description || '',
+      i18n: buildI18n(category, CATEGORY_TRANSLATIONS[category.id]),
       sortOrder: category.sortOrder === undefined ? 99 : category.sortOrder,
       image: categoryImagePath(category.id),
       sizes: sizes || null,
@@ -122,6 +220,7 @@ function buildCatalog() {
         saving: Math.max(0, originalPrice - offer.bumpPrice),
         currency: CURRENCY,
         maxQuantity: offer.maxQuantity === undefined ? 1 : offer.maxQuantity,
+        i18n: BUMP_TRANSLATIONS[offer.id] || null,
       });
     })
     .filter(Boolean);
@@ -143,21 +242,16 @@ function buildCatalog() {
       currency: CURRENCY,
       miniAppUrl: env.miniAppUrlIsValid ? env.miniAppUrl : null,
     },
-    delivery: {
-      // Bo'ston ichida bepul yetkazib berish
-      fee: env.delivery.fee,
-      isFree: env.delivery.fee === 0,
-      freeDeliveryNote: "Bo'ston ichida bepul yetkazib berish",
-      minOrderAmount: env.delivery.minOrderAmount,
-      defaultZoneId: defaultZone.id,
-      zones: DELIVERY_ZONES,
-      types: DELIVERY_TYPES,
-    },
+    delivery: buildDeliveryInfo(defaultZone),
     paymentMethods: PAYMENT_METHODS,
     orderBump: {
       enabled: ORDER_BUMP.enabled && bumpOffers.length > 0,
       title: ORDER_BUMP.title,
       subtitle: ORDER_BUMP.subtitle,
+      i18n: {
+        ru: BUMP_TRANSLATIONS._title.ru,
+        en: BUMP_TRANSLATIONS._title.en,
+      },
       offers: bumpOffers,
     },
     pizzaSizes: PIZZA_SIZES,
@@ -280,6 +374,9 @@ module.exports = {
   getPublicMenu,
   getCatalog,
   invalidate,
+  calcDeliveryFee,
+  amountUntilFreeDelivery,
+  deliveryNotes,
   findProduct,
   resolveUnitPrice,
   findBumpOffer,

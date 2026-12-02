@@ -2,6 +2,7 @@
 
 import { cn } from '@/lib/cn';
 import { formatPrice } from '@/lib/format';
+import { useT } from '@/store/langStore';
 
 interface PriceTagProps {
   /** Tanlangan o'lcham narxi yoki oddiy narx */
@@ -20,13 +21,20 @@ const SIZES = {
 };
 
 export function PriceTag({ price, from = false, oldPrice, className, size = 'md' }: PriceTagProps) {
+  const { t, money, lang } = useT();
+  // O'zbekchada "dan" narxdan KEYIN ("30 000 so'mdan"), ruscha/inglizchada
+  // esa "от" / "from" narxdan OLDIN keladi.
+  const fromLabel = from ? <span className="text-[11px] font-semibold text-muted">{t('common.from')}</span> : null;
+  const fromBefore = lang !== 'uz';
+
   return (
     <span className={cn('inline-flex items-baseline gap-1.5 font-extrabold tracking-tight', SIZES[size], className)}>
+      {fromBefore ? fromLabel : null}
       {oldPrice && oldPrice > price && (
-        <span className="text-[12px] font-semibold text-muted line-through">{formatPrice(oldPrice, false)}</span>
+        <span className="text-[12px] font-semibold text-muted line-through">{money(oldPrice, false)}</span>
       )}
-      <span>{formatPrice(price)}</span>
-      {from && <span className="text-[11px] font-semibold text-muted">dan</span>}
+      <span>{money(price)}</span>
+      {fromBefore ? null : fromLabel}
     </span>
   );
 }

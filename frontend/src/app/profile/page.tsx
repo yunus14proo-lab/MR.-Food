@@ -6,6 +6,8 @@ import { useMounted, useTelegramUser } from '@/hooks';
 import { formatDateTime, formatPrice } from '@/lib/format';
 import { API_BASE, isApiConfigured } from '@/services/api';
 import { useMenuStore } from '@/store/menuStore';
+import { LANGUAGES } from '@/lib/i18n';
+import { useLangStore, useT } from '@/store/langStore';
 import { useOnboardingStore } from '@/store/onboardingStore';
 import { useOrderStore } from '@/store/orderStore';
 import { useUiStore } from '@/store/uiStore';
@@ -13,6 +15,8 @@ import { useUiStore } from '@/store/uiStore';
 export default function ProfilePage() {
   const { user } = useTelegramUser();
   const mounted = useMounted();
+  const { t, lang } = useT();
+  const setLang = useLangStore((state) => state.setLang);
 
   const menu = useMenuStore((state) => state.menu);
   const source = useMenuStore((state) => state.source);
@@ -104,16 +108,42 @@ export default function ProfilePage() {
 
       {/* Sozlamalar */}
       <section>
-        <SectionTitle title="Sozlamalar" />
+        <SectionTitle title={t('profile.title')} />
         <GlassCard className="space-y-3">
+          {/* Til tanlovi — yuqoridagi almashtirgich bilan bir xil holatni boshqaradi */}
+          <div>
+            <p className="mb-1.5 text-[12.5px] font-semibold text-muted">{t('profile.language')}</p>
+            <div className="grid grid-cols-3 gap-2">
+              {LANGUAGES.map((item) => {
+                const active = item.code === lang;
+                return (
+                  <button
+                    key={item.code}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => void setLang(item.code)}
+                    className={[
+                      'press rounded-3xl px-3 py-2.5 text-[13px] font-bold transition-all',
+                      active
+                        ? 'bg-gradient-to-br from-flame-500 to-brand-600 text-white shadow-lift'
+                        : 'glass text-[color:var(--app-text)]',
+                    ].join(' ')}
+                  >
+                    {item.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
           <Button variant="glass" fullWidth size="lg" onClick={replayOnboarding} leftIcon={<span aria-hidden>🎬</span>}>
-            Onboarding’ni qayta ko‘rish
+            {t('profile.replayOnboarding')}
           </Button>
 
           <div className="space-y-1.5 rounded-3xl bg-black/5 p-3.5 dark:bg-white/5">
-            <InfoRow label="Yetkazib berish" value={menu?.delivery.freeDeliveryNote ?? "Bo'ston ichida bepul"} />
-            <InfoRow label="Ish vaqti" value={menu?.brand.workHours ?? '09:00 - 23:00'} />
-            <InfoRow label="Menyu" value={`${menu?.totalItems ?? 0} ta taom`} />
+            <InfoRow label={t('profile.delivery')} value={menu?.delivery?.notes?.[lang]?.short ?? menu?.delivery.freeDeliveryNote ?? ''} />
+            <InfoRow label={t('profile.workHours')} value={menu?.brand.workHours ?? '09:00 - 23:00'} />
+            <InfoRow label={t('nav.catalog')} value={`${menu?.totalItems ?? 0}`} />
             <InfoRow
               label="Ma’lumot manbasi"
               value={source === 'api' ? 'Backend API' : 'Demo (lokal mock)'}

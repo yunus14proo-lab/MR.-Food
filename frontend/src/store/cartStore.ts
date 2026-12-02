@@ -160,11 +160,18 @@ export function selectBumpTotal(state: { bump: CartBump | null }): number {
   return state.bump ? state.bump.price * state.bump.quantity : 0;
 }
 
-/** Bo'ston ichida yetkazib berish bepul */
-export const DELIVERY_FEE = 0;
+/** Taomlar + qo'shimcha (yetkazib berishsiz) — yetkazish narxi shundan hisoblanadi. */
+export function selectGoodsTotal(state: { lines: CartLine[]; bump: CartBump | null }): number {
+  return selectItemsTotal(state) + selectBumpTotal(state);
+}
 
+/**
+ * DIQQAT: yetkazib berish narxi buyurtma summasiga bog'liq (`lib/delivery.ts`),
+ * shuning uchun u bu yerda emas, menyu sozlamasi bor joyda qo'shiladi.
+ * Bu selektor faqat taomlar summasini qaytaradi.
+ */
 export function selectTotal(state: { lines: CartLine[]; bump: CartBump | null }): number {
-  return selectItemsTotal(state) + selectBumpTotal(state) + DELIVERY_FEE;
+  return selectGoodsTotal(state);
 }
 
 export function selectLineQuantity(state: { lines: CartLine[] }, productId: string): number {

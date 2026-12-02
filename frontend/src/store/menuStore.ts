@@ -50,14 +50,28 @@ export function findProduct(menu: Menu | null, productId: string): Product | nul
 }
 
 /** Katalogdagi filtr tugmalari — talab qilingan tartib va nomlar bilan. */
-export const CATEGORY_FILTERS: Array<{ id: string; label: string; emoji: string }> = [
-  { id: 'all', label: 'Hammasi', emoji: '✨' },
-  { id: 'pizzalar', label: 'Pizza', emoji: '🍕' },
-  { id: 'burgerlar', label: 'Burgerlar', emoji: '🍔' },
-  { id: 'lavash', label: 'Lavash', emoji: '🌯' },
-  { id: 'xaggi-nonburger', label: 'Xaggi & Nonburger', emoji: '🥙' },
-  { id: 'hot-dog', label: 'Hot-dog', emoji: '🌭' },
-  { id: 'snaklar', label: 'Sneklar', emoji: '🍟' },
+/**
+ * Katalog filtrlari. `label` — o'zbekcha nom (zaxira), `i18n` esa ruscha va
+ * inglizcha nomlar. "Hammasi" tugmasi lug'atdagi `common.all` dan olinadi.
+ */
+export const CATEGORY_FILTERS: Array<{
+  id: string;
+  label: string;
+  emoji: string;
+  i18n?: { ru: string; en: string };
+}> = [
+  { id: 'all', label: 'Hammasi', emoji: '✨', i18n: { ru: 'Все', en: 'All' } },
+  { id: 'pizzalar', label: 'Pizza', emoji: '🍕', i18n: { ru: 'Пицца', en: 'Pizza' } },
+  { id: 'burgerlar', label: 'Burgerlar', emoji: '🍔', i18n: { ru: 'Бургеры', en: 'Burgers' } },
+  { id: 'lavash', label: 'Lavash', emoji: '🌯', i18n: { ru: 'Лаваш', en: 'Lavash' } },
+  {
+    id: 'xaggi-nonburger',
+    label: 'Xaggi & Nonburger',
+    emoji: '🥙',
+    i18n: { ru: 'Хагги и Нонбургер', en: 'Haggi & Nonburger' },
+  },
+  { id: 'hot-dog', label: 'Hot-dog', emoji: '🌭', i18n: { ru: 'Хот-доги', en: 'Hot dogs' } },
+  { id: 'snaklar', label: 'Sneklar', emoji: '🍟', i18n: { ru: 'Снеки', en: 'Snacks' } },
 ];
 
 /** Jonli qidiruv: nom, kategoriya va izoh bo'yicha. */

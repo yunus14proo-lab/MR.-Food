@@ -3,19 +3,23 @@
 const { env } = require('../config/env');
 const { escapeHtml, formatMoney, formatDateTime } = require('../utils/format');
 const { STATUS, STATUS_META } = require('../lib/order-status');
+const menuService = require('../lib/menu-service');
+
+/** Yetkazib berish matnlari — narx va chegara bitta joyda (env) belgilanadi. */
+function deliveryText() {
+  return menuService.deliveryNotes().uz;
+}
 
 /**
- * /start xabari — matn TALAB QILINGANIDEK, aynan shunday:
- *
- * 🍕 MR. FooD’ga xush kelibsiz!
- * Issiq va sersuv pizzalar, mazali burgerlar, lavashlar hamda Bo'ston ichida bepul yetkazib berish xizmati sizni kutmoqda.
- * Buyurtma berish uchun pastdagi tugmani bosing 👇
- *
- * (’ — "MR. FooD’ga" dagi tipografik apostrof, ' — "Bo'ston" dagi oddiy apostrof)
+ * /start xabari.
+ * Yetkazib berish qoidasi: summa chegaradan kam bo'lsa belgilangan narx,
+ * chegaradan yuqori bo'lsa BEPUL. Narxlar env'dan olinadi, shuning uchun
+ * xabar Mini App va buyurtma hisobi bilan doimo bir xil bo'ladi.
  */
 const START_MESSAGE = [
   '\u{1F355} MR. FooD’ga xush kelibsiz!',
-  "Issiq va sersuv pizzalar, mazali burgerlar, lavashlar hamda Bo'ston ichida bepul yetkazib berish xizmati sizni kutmoqda.",
+  "Issiq va sersuv pizzalar, mazali burgerlar hamda lavashlar sizni kutmoqda.",
+  `\u{1F6F5} ${deliveryText().fee}. ${deliveryText().free}`,
   'Buyurtma berish uchun pastdagi tugmani bosing \u{1F447}',
 ].join('\n');
 
@@ -31,7 +35,8 @@ const HELP_MESSAGE = [
   '/menu — Mini App menyusini ochish',
   '/help — yordam',
   '',
-  `\u{1F6F5} Bo'ston ichida bepul yetkazib berish`,
+  `\u{1F6F5} ${deliveryText().fee}`,
+  `\u{1F381} ${deliveryText().free}`,
   `\u{1F552} Ish vaqti: ${escapeHtml(env.brand.workHours)}`,
   env.brand.phone ? `\u{1F4DE} Aloqa: ${escapeHtml(env.brand.phone)}` : '',
 ]
@@ -147,7 +152,11 @@ function buildCustomerConfirmation(order) {
     '✅ <b>Buyurtmangiz qabul qilindi!</b>',
     `\u{1F9FE} Raqam: <code>${escapeHtml(order.publicId)}</code>`,
     `\u{1F4B0} Jami: <b>${formatMoney(order.totals.total)}</b>`,
-    order.totals.deliveryFee === 0 ? "\u{1F6F5} Bo'ston ichida yetkazib berish bepul" : '',
+    order.delivery.type === 'pickup'
+      ? '\u{1F3EC} Olib ketish'
+      : order.totals.deliveryFee === 0
+        ? '\u{1F6F5} Yetkazib berish — BEPUL \u{1F389}'
+        : `\u{1F6F5} Yetkazib berish: ${formatMoney(order.totals.deliveryFee)}`,
     '',
     'Operatorlarimiz tez orada siz bilan bog’lanadi. Rahmat! \u{1F355}',
   ]

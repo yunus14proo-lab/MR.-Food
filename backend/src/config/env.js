@@ -283,7 +283,11 @@ const env = {
   },
 
   delivery: {
-    fee: toInt(pick('MR_FOOD_DELIVERY_FEE', 'DELIVERY_FEE'), 0),
+    // Yetkazib berish narxi: buyurtma summasi `freeFrom` dan kam bo'lsa `fee`,
+    // aks holda BEPUL. Bitta joyda belgilanadi — menyu, savat, buyurtma va
+    // Telegram xabarlari shu qiymatlardan foydalanadi.
+    fee: toInt(pick('MR_FOOD_DELIVERY_FEE', 'DELIVERY_FEE'), 5000),
+    freeFrom: toInt(pick('MR_FOOD_FREE_DELIVERY_FROM', 'FREE_DELIVERY_FROM'), 100_000),
     minOrderAmount: toInt(pick('MR_FOOD_MIN_ORDER_AMOUNT', 'MIN_ORDER_AMOUNT'), 0),
   },
 

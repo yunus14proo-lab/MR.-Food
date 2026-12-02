@@ -7,18 +7,20 @@ import { useMounted } from '@/hooks';
 import { cn } from '@/lib/cn';
 import { hapticSelection } from '@/lib/telegram';
 import { selectItemsCount, useCartStore } from '@/store/cartStore';
+import { useT } from '@/store/langStore';
 
 const TABS = [
-  { href: '/', label: 'Bosh', icon: '🏠' },
-  { href: '/catalog', label: 'Menyu', icon: '🍕' },
-  { href: '/cart', label: 'Savat', icon: '🛒' },
-  { href: '/profile', label: 'Profil', icon: '👤' },
+  { href: '/', labelKey: 'nav.home', icon: '🏠' },
+  { href: '/catalog', labelKey: 'nav.catalog', icon: '🍕' },
+  { href: '/cart', labelKey: 'nav.cart', icon: '🛒' },
+  { href: '/profile', labelKey: 'nav.profile', icon: '👤' },
 ];
 
 export function BottomNav() {
   const pathname = usePathname();
   const mounted = useMounted();
   const count = useCartStore(selectItemsCount);
+  const { t } = useT();
 
   return (
     <nav className="fixed inset-x-0 bottom-0 z-40 px-3 pb-[max(env(safe-area-inset-bottom),0.5rem)]">
@@ -38,7 +40,7 @@ export function BottomNav() {
               <span className="text-[18px] leading-none" aria-hidden>
                 {tab.icon}
               </span>
-              {tab.label}
+              {t(tab.labelKey)}
 
               {tab.href === '/cart' && mounted && count > 0 && (
                 <span

@@ -21,6 +21,12 @@ export interface PizzaSize {
   slices?: number;
 }
 
+/** Backend'dan keladigan tarjimalar (bo'sh bo'lsa o'zbekcha matn ishlatiladi) */
+export interface I18nText {
+  ru: { name: string; description: string };
+  en: { name: string; description: string };
+}
+
 export interface ProductVariant {
   sizeId: string;
   sizeLabel: string;
@@ -28,6 +34,7 @@ export interface ProductVariant {
   diameter?: string;
   slices?: number;
   price: number;
+  sizeLabelI18n?: { ru: string; en: string };
 }
 
 export interface Product {
@@ -45,9 +52,12 @@ export interface Product {
   maxPrice: number;
   variants: ProductVariant[];
   isAvailable: boolean;
+  imageUrl?: string | null;
+  i18n?: I18nText;
 }
 
 export interface MenuCategory {
+  i18n?: I18nText;
   id: CategoryId | string;
   name: string;
   emoji: string;
@@ -60,6 +70,7 @@ export interface MenuCategory {
 }
 
 export interface OrderBumpOffer {
+  i18n?: { ru: { label: string; description: string }; en: { label: string; description: string } } | null;
   id: string;
   productId: string;
   productName: string;
@@ -79,7 +90,9 @@ export interface DeliveryZone {
   id: string;
   name: string;
   fee: number;
-  isFree: boolean;
+  /** Shu summadan boshlab bepul (backend `delivery.freeFrom` bilan bir xil) */
+  freeFrom?: number;
+  isFree?: boolean;
   isDefault?: boolean;
   note?: string;
 }
@@ -108,8 +121,11 @@ export interface Menu {
   };
   delivery: {
     fee: number;
+    /** Shu summadan boshlab yetkazib berish bepul (0 — qoida yo'q) */
+    freeFrom: number;
     isFree: boolean;
     freeDeliveryNote: string;
+    notes?: Record<'uz' | 'ru' | 'en', { short: string; fee: string; free: string; badge: string }>;
     minOrderAmount: number;
     defaultZoneId: string;
     zones: DeliveryZone[];
@@ -120,6 +136,7 @@ export interface Menu {
     enabled: boolean;
     title: string;
     subtitle: string;
+    i18n?: { ru: { title: string; subtitle: string }; en: { title: string; subtitle: string } };
     offers: OrderBumpOffer[];
   };
   pizzaSizes: PizzaSize[];

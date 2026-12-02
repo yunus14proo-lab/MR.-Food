@@ -3,7 +3,7 @@
 import { SafeImage } from '@/components/ui/SafeImage';
 import { Stepper } from '@/components/ui/Stepper';
 import { cn } from '@/lib/cn';
-import { formatPrice } from '@/lib/format';
+import { useT } from '@/store/langStore';
 import { hapticImpact } from '@/lib/telegram';
 import { useCartStore } from '@/store/cartStore';
 import { useMenuStore } from '@/store/menuStore';
@@ -19,6 +19,7 @@ export function OrderBumpCard() {
   const bump = useCartStore((state) => state.bump);
   const setBump = useCartStore((state) => state.setBump);
   const setBumpQuantity = useCartStore((state) => state.setBumpQuantity);
+  const { t, money, lang } = useT();
   const showToast = useUiStore((state) => state.showToast);
 
   const orderBump = menu?.orderBump;
@@ -27,8 +28,8 @@ export function OrderBumpCard() {
   return (
     <section>
       <div className="mb-2 px-1">
-        <h2 className="text-[16px] font-bold tracking-tight">🎁 {orderBump.title}</h2>
-        <p className="text-[12px] text-muted">{orderBump.subtitle}</p>
+        <h2 className="text-[16px] font-bold tracking-tight">🎁 {lang === 'uz' ? orderBump.title : (orderBump.i18n?.[lang]?.title ?? orderBump.title)}</h2>
+        <p className="text-[12px] text-muted">{lang === 'uz' ? orderBump.subtitle : (orderBump.i18n?.[lang]?.subtitle ?? orderBump.subtitle)}</p>
       </div>
 
       <div className="space-y-2.5">
@@ -53,19 +54,19 @@ export function OrderBumpCard() {
 
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-1.5">
-                    <h3 className="truncate text-[13.5px] font-bold leading-tight">{offer.label}</h3>
+                    <h3 className="truncate text-[13.5px] font-bold leading-tight">{lang === 'uz' ? offer.label : (offer.i18n?.[lang]?.label ?? offer.label)}</h3>
                     {offer.badge && (
                       <span className="shrink-0 rounded-full bg-brand-500 px-1.5 py-0.5 text-[9.5px] font-black text-white">
                         {offer.badge}
                       </span>
                     )}
                   </div>
-                  <p className="line-clamp-1 text-[11px] text-muted">{offer.description}</p>
+                  <p className="line-clamp-1 text-[11px] text-muted">{lang === 'uz' ? offer.description : (offer.i18n?.[lang]?.description ?? offer.description)}</p>
                   <p className="mt-0.5 flex items-baseline gap-1.5">
-                    <span className="text-[14px] font-extrabold">{formatPrice(offer.bumpPrice)}</span>
+                    <span className="text-[14px] font-extrabold">{money(offer.bumpPrice)}</span>
                     {offer.originalPrice > offer.bumpPrice && (
                       <span className="text-[11px] font-semibold text-muted line-through">
-                        {formatPrice(offer.originalPrice, false)}
+                        {money(offer.originalPrice, false)}
                       </span>
                     )}
                   </p>
@@ -76,7 +77,7 @@ export function OrderBumpCard() {
                   type="button"
                   role="switch"
                   aria-checked={active}
-                  aria-label={offer.label}
+                  aria-label={lang === 'uz' ? offer.label : (offer.i18n?.[lang]?.label ?? offer.label)}
                   onClick={() => {
                     hapticImpact('medium');
                     if (active) {
@@ -103,7 +104,7 @@ export function OrderBumpCard() {
 
               {active && (
                 <div className="flex items-center justify-between gap-2 px-4 pb-3 pt-1">
-                  <span className="text-[11.5px] font-semibold text-muted">Nechta qo‘shamiz?</span>
+                  <span className="text-[11.5px] font-semibold text-muted">{t('bump.add')}</span>
                   <Stepper
                     size="sm"
                     value={bump?.quantity ?? 1}

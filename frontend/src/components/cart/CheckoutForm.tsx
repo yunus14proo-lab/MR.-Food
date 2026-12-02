@@ -7,9 +7,11 @@ import { GlassCard } from '@/components/ui/GlassCard';
 import { useTelegramUser } from '@/hooks';
 import { cn } from '@/lib/cn';
 import { formatPhone, formatPrice, isValidPhone, phoneDigits, toApiPhone } from '@/lib/format';
+import { amountUntilFree, deliveryConfig, deliveryFeeFor } from '@/lib/delivery';
 import { hapticNotify } from '@/lib/telegram';
+import { useT } from '@/store/langStore';
 import { submitOrder } from '@/services/api';
-import { DELIVERY_FEE, selectBumpTotal, selectItemsTotal, selectTotal, useCartStore } from '@/store/cartStore';
+import { selectBumpTotal, selectGoodsTotal, selectItemsTotal, useCartStore } from '@/store/cartStore';
 import { useMenuStore } from '@/store/menuStore';
 import { useOrderStore } from '@/store/orderStore';
 import { useUiStore } from '@/store/uiStore';
@@ -33,7 +35,7 @@ export function CheckoutForm({ onSuccess }: CheckoutFormProps) {
 
   const itemsTotal = useCartStore(selectItemsTotal);
   const bumpTotal = useCartStore(selectBumpTotal);
-  const total = useCartStore(selectTotal);
+  const goodsTotal = useCartStore(selectGoodsTotal);
 
   const remember = useOrderStore((state) => state.remember);
   const showToast = useUiStore((state) => state.showToast);
@@ -54,7 +56,16 @@ export function CheckoutForm({ onSuccess }: CheckoutFormProps) {
     { id: 'click', name: 'Click / Payme' },
   ];
 
+  const { t, money } = useT();
   const isDelivery = customer.deliveryType === 'delivery';
+
+  // Yetkazib berish narxi: summa chegaradan kam bo'lsa belgilangan narx,
+  // aks holda bepul. Olib ketishda — doimo 0. Server ham AYNAN shunday
+  // hisoblaydi, shuning uchun mijoz ko'rgan summa bilan farq bo'lmaydi.
+  const delivery = deliveryConfig(menu);
+  const deliveryFee = deliveryFeeFor(goodsTotal, delivery, customer.deliveryType);
+  const untilFree = isDelivery ? amountUntilFree(goodsTotal, delivery) : 0;
+  const total = goodsTotal + deliveryFee;
 
   /** Mahsulot izohlari backend'ga umumiy izoh sifatida yuboriladi. */
   const combinedComment = useMemo(() => {
@@ -143,7 +154,7 @@ export function CheckoutForm({ onSuccess }: CheckoutFormProps) {
     <div className="space-y-4">
       {/* Yetkazib berish turi */}
       <GlassCard>
-        <p className="mb-2 text-[13px] font-bold">Qanday olmoqchisiz?</p>
+        <p className="mb-2 text-[13px] font-bold">{t('checkout.howToGet')}</p>
         <div className="grid grid-cols-2 gap-2">
           {(menu?.delivery.types ?? [{ id: 'delivery', name: 'Yetkazib berish' }, { id: 'pickup', name: 'Olib ketish' }]).map(
             (type) => {
@@ -160,7 +171,7 @@ export function CheckoutForm({ onSuccess }: CheckoutFormProps) {
                       : 'bg-black/5 text-[color:var(--app-text)] dark:bg-white/10',
                   )}
                 >
-                  {type.id === 'pickup' ? '🏬' : '🛵'} {type.name}
+                  {type.id === 'pickup' ? '🏬' : '🛵'} {type.id === 'pickup' ? t('checkout.pickup') : t('checkout.delivery')}
                 </button>
               );
             },
@@ -170,25 +181,25 @@ export function CheckoutForm({ onSuccess }: CheckoutFormProps) {
 
       {/* Mijoz ma'lumotlari */}
       <GlassCard className="space-y-3">
-        <p className="text-[13px] font-bold">Ma’lumotlaringiz</p>
+        <p className="text-[13px] font-bold">{t('checkout.yourDetails')}</p>
 
-        <Field label="Ism" error={errors.name}>
+        <Field label={t('checkout.name')} error={errors.name}>
           <input
             value={customer.name}
             onChange={(event) => setCustomer({ name: event.target.value.slice(0, 80) })}
-            placeholder="Ismingiz"
+            placeholder={t('checkout.namePlaceholder')}
             className="w-full bg-transparent text-[14.5px] font-medium outline-none placeholder:text-ink-300"
           />
         </Field>
 
-        <Field label="Telefon" error={errors.phone}>
+        <Field label={t('checkout.phone')} error={errors.phone}>
           <div className="flex items-center gap-1.5">
             <span className="shrink-0 text-[14.5px] font-semibold text-muted">+998</span>
             <input
               value={formatPhone(customer.phone).replace('+998 ', '')}
               onChange={(event) => setCustomer({ phone: phoneDigits(event.target.value) })}
               inputMode="tel"
-              placeholder="90 123 45 67"
+              placeholder={t('checkout.phonePh')}
               className="w-full bg-transparent text-[14.5px] font-medium outline-none placeholder:text-ink-300"
             />
           </div>
@@ -196,32 +207,32 @@ export function CheckoutForm({ onSuccess }: CheckoutFormProps) {
 
         {isDelivery && (
           <>
-            <Field label="Manzil" error={errors.address}>
+            <Field label={t('checkout.address')} error={errors.address}>
               <input
                 value={customer.address}
                 onChange={(event) => setCustomer({ address: event.target.value.slice(0, 200) })}
-                placeholder="Bo‘ston, ko‘cha va uy raqami"
+                placeholder={t('checkout.addressPh')}
                 className="w-full bg-transparent text-[14.5px] font-medium outline-none placeholder:text-ink-300"
               />
             </Field>
 
-            <Field label="Mo‘ljal (ixtiyoriy)">
+            <Field label={t('checkout.landmark')}>
               <input
                 value={customer.landmark}
                 onChange={(event) => setCustomer({ landmark: event.target.value.slice(0, 120) })}
-                placeholder="Masalan: do‘kon yonida, 2-qavat"
+                placeholder={t('checkout.landmarkPh')}
                 className="w-full bg-transparent text-[14.5px] font-medium outline-none placeholder:text-ink-300"
               />
             </Field>
           </>
         )}
 
-        <Field label="Buyurtmaga izoh (ixtiyoriy)">
+        <Field label={t('checkout.comment')}>
           <textarea
             value={customer.comment}
             onChange={(event) => setCustomer({ comment: event.target.value.slice(0, 300) })}
             rows={2}
-            placeholder="Kuryerga yoki oshxonaga xabar"
+            placeholder={t('checkout.commentPh')}
             className="w-full resize-none bg-transparent text-[14.5px] font-medium outline-none placeholder:text-ink-300"
           />
         </Field>
@@ -229,7 +240,7 @@ export function CheckoutForm({ onSuccess }: CheckoutFormProps) {
 
       {/* To'lov usuli */}
       <GlassCard>
-        <p className="mb-2 text-[13px] font-bold">To‘lov usuli</p>
+        <p className="mb-2 text-[13px] font-bold">{t('checkout.payment')}</p>
         <div className="flex flex-wrap gap-2">
           {paymentMethods.map((method) => {
             const active = customer.paymentMethod === method.id;
@@ -246,7 +257,7 @@ export function CheckoutForm({ onSuccess }: CheckoutFormProps) {
                 )}
               >
                 {active ? '✓ ' : ''}
-                {method.name}
+                {t('payment.' + method.id) !== 'payment.' + method.id ? t('payment.' + method.id) : method.name}
               </button>
             );
           })}
@@ -255,15 +266,20 @@ export function CheckoutForm({ onSuccess }: CheckoutFormProps) {
 
       {/* Hisob-kitob */}
       <GlassCard className="space-y-2">
-        <Row label="Taomlar" value={formatPrice(itemsTotal)} />
-        {bumpTotal > 0 && <Row label="Qo‘shimcha taklif" value={formatPrice(bumpTotal)} />}
+        <Row label={t('cart.items')} value={money(itemsTotal)} />
+        {bumpTotal > 0 && <Row label={t('bump.add')} value={money(bumpTotal)} />}
         <Row
-          label={isDelivery ? 'Yetkazib berish (Bo‘ston)' : 'Olib ketish'}
-          value={DELIVERY_FEE === 0 ? 'Bepul 🎉' : formatPrice(DELIVERY_FEE)}
-          valueClassName="text-emerald-600 dark:text-emerald-400"
+          label={isDelivery ? t('cart.delivery') : t('checkout.pickup')}
+          value={deliveryFee === 0 ? `${t('common.free')} 🎉` : money(deliveryFee)}
+          valueClassName={deliveryFee === 0 ? 'text-emerald-600 dark:text-emerald-400' : undefined}
         />
+        {untilFree > 0 && (
+          <p className="pt-0.5 text-[12px] font-medium text-muted">
+            {t('cart.freeDeliveryLeft', { amount: money(untilFree) })}
+          </p>
+        )}
         <div className="mt-1 border-t border-white/50 pt-2 dark:border-white/10">
-          <Row label="Jami" value={formatPrice(total)} bold />
+          <Row label={t('cart.total')} value={money(total)} bold />
         </div>
       </GlassCard>
 
@@ -276,8 +292,8 @@ export function CheckoutForm({ onSuccess }: CheckoutFormProps) {
       <div className="safe-bottom pb-2 pt-1">
         <Button size="lg" fullWidth loading={submitting} onClick={handleSubmit}>
           <span className="flex w-full items-center justify-between gap-3">
-            <span>Buyurtmani yuborish</span>
-            <span className="rounded-2xl bg-white/20 px-2.5 py-1 text-[13px] font-extrabold">{formatPrice(total)}</span>
+            <span>{t('checkout.submit')}</span>
+            <span className="rounded-2xl bg-white/20 px-2.5 py-1 text-[13px] font-extrabold">{money(total)}</span>
           </span>
         </Button>
       </div>

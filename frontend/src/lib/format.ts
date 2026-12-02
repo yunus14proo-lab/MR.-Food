@@ -1,10 +1,13 @@
 export const CURRENCY = "so'm";
 
-/** 30000 -> "30 000 so'm" */
-export function formatPrice(amount: number, withCurrency = true): string {
+/**
+ * 30000 -> "30 000 so'm"
+ * Uchinchi parametr orqali valyuta nomi tilga moslanadi ("сум" / "UZS").
+ */
+export function formatPrice(amount: number, withCurrency = true, currency: string = CURRENCY): string {
   const value = Math.round(Number.isFinite(amount) ? amount : 0);
   const formatted = value.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
-  return withCurrency ? `${formatted} ${CURRENCY}` : formatted;
+  return withCurrency ? `${formatted} ${currency}` : formatted;
 }
 
 /** "901234567" -> "+998 90 123 45 67" */

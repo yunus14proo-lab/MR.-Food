@@ -7,6 +7,7 @@ import { cn } from '@/lib/cn';
 import { hapticImpact } from '@/lib/telegram';
 import { selectLineQuantity, useCartStore } from '@/store/cartStore';
 import { useUiStore } from '@/store/uiStore';
+import { useT } from '@/store/langStore';
 import type { Product } from '@/types';
 
 interface ProductCardProps {
@@ -20,6 +21,7 @@ export function ProductCard({ product, layout = 'grid' }: ProductCardProps) {
   const showToast = useUiStore((state) => state.showToast);
   const mounted = useMounted();
   const inCart = useCartStore((state) => selectLineQuantity(state, product.id));
+  const { text } = useT();
 
   const open = () => {
     hapticImpact('light');
@@ -35,7 +37,7 @@ export function ProductCard({ product, layout = 'grid' }: ProductCardProps) {
     }
     addLine({ product, quantity: 1 });
     hapticImpact('medium');
-    showToast(`${product.name} savatchaga qo'shildi`);
+    showToast(`${text(product.name, product.i18n)} +1`);
   };
 
   return (
@@ -69,11 +71,11 @@ export function ProductCard({ product, layout = 'grid' }: ProductCardProps) {
 
       <div className="p-3">
         <h3 className="mb-0.5 line-clamp-2 min-h-[34px] text-[13.5px] font-bold leading-tight tracking-tight">
-          {product.name}
+          {text(product.name, product.i18n)}
         </h3>
 
         {layout === 'grid' && product.description && (
-          <p className="mb-1.5 line-clamp-1 text-[11px] text-muted">{product.description}</p>
+          <p className="mb-1.5 line-clamp-1 text-[11px] text-muted">{text(product.description, product.i18n, 'description')}</p>
         )}
 
         <div className="mt-1 flex items-center justify-between gap-2">

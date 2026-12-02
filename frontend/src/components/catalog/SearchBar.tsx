@@ -3,9 +3,11 @@
 import { cn } from '@/lib/cn';
 import { hapticSelection } from '@/lib/telegram';
 import { CATEGORY_FILTERS } from '@/store/menuStore';
+import { useT } from '@/store/langStore';
 import { useUiStore } from '@/store/uiStore';
 
 export function SearchBar({ resultCount }: { resultCount?: number }) {
+  const { t } = useT();
   const searchQuery = useUiStore((state) => state.searchQuery);
   const setSearchQuery = useUiStore((state) => state.setSearchQuery);
 
@@ -18,7 +20,7 @@ export function SearchBar({ resultCount }: { resultCount?: number }) {
       <input
         value={searchQuery}
         onChange={(event) => setSearchQuery(event.target.value)}
-        placeholder="Taom qidirish: pizza, lavash, burger..."
+        placeholder={t('catalog.searchPlaceholder')}
         inputMode="search"
         className="min-w-0 flex-1 bg-transparent text-[14.5px] font-medium outline-none placeholder:text-ink-300"
       />
@@ -43,6 +45,7 @@ export function SearchBar({ resultCount }: { resultCount?: number }) {
 }
 
 export function CategoryTabs() {
+  const { lang } = useT();
   const activeCategory = useUiStore((state) => state.activeCategory);
   const setActiveCategory = useUiStore((state) => state.setActiveCategory);
 
@@ -66,7 +69,7 @@ export function CategoryTabs() {
             )}
           >
             <span aria-hidden>{filter.emoji}</span>
-            {filter.label}
+            {lang === 'uz' ? filter.label : (filter.i18n?.[lang] ?? filter.label)}
           </button>
         );
       })}

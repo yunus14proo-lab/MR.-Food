@@ -10,6 +10,7 @@
  * faqat .env.local ichida NEXT_PUBLIC_API_URL ni yozish kifoya.
  */
 
+import { deliveryConfig, deliveryFeeFor } from '@/lib/delivery';
 import { MOCK_MENU } from '@/services/menu.mock';
 import { ApiError } from '@/types';
 import type {
@@ -255,7 +256,13 @@ function createMockOrder(payload: CreateOrderPayload): OrderResult {
 
   const itemsTotal = items.filter((item) => !item.isBump).reduce((sum, item) => sum + item.lineTotal, 0);
   const bumpTotal = items.filter((item) => item.isBump).reduce((sum, item) => sum + item.lineTotal, 0);
-  const deliveryFee = 0; // Bo'ston ichida bepul
+  // Demo rejimida ham server bilan BIR XIL qoida:
+  // summa 100 000 so'mdan kam bo'lsa 5 000 so'm, aks holda bepul.
+  const deliveryFee = deliveryFeeFor(
+    itemsTotal + bumpTotal,
+    deliveryConfig(MOCK_MENU),
+    payload.customer.deliveryType
+  );
   const sequence = nextMockSequence();
   const now = new Date().toISOString();
 
@@ -277,7 +284,7 @@ function createMockOrder(payload: CreateOrderPayload): OrderResult {
       zoneId: 'boston',
       zone: "Bo'ston",
       fee: deliveryFee,
-      isFree: true,
+      isFree: deliveryFee === 0,
     },
     payment: { method: payload.customer.paymentMethod },
     items,

@@ -128,6 +128,12 @@ model MenuCategory {
   name        String
   emoji       String  @default("")
   description String  @default("")
+
+  // Tarjimalar (bo'sh bo'lsa asosiy o'zbekcha matn ishlatiladi)
+  nameRu        String?
+  nameEn        String?
+  descriptionRu String?
+  descriptionEn String?
   sortOrder   Int     @default(99)
   isActive    Boolean @default(true)
 
@@ -146,6 +152,13 @@ model MenuProduct {
 
   name        String
   description String  @default("")
+
+  // Tarjimalar (bo'sh bo'lsa asosiy o'zbekcha matn ishlatiladi)
+  nameRu        String?
+  nameEn        String?
+  descriptionRu String?
+  descriptionEn String?
+
   // Variantsiz mahsulot narxi (pizza kabi o'lchamli mahsulotlarda null)
   price       Int?
   // Rasm: tashqi URL yoki bazadagi rasmga havola (/api/images/<id>)

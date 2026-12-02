@@ -43,6 +43,10 @@ export function ProductEditor({ product, categoryId, categories, sizeTemplate, o
   const fileRef = useRef<HTMLInputElement>(null);
 
   const [name, setName] = useState(product?.name ?? '');
+  const [nameRu, setNameRu] = useState(product?.nameRu ?? '');
+  const [nameEn, setNameEn] = useState(product?.nameEn ?? '');
+  const [descriptionRu, setDescriptionRu] = useState(product?.descriptionRu ?? '');
+  const [descriptionEn, setDescriptionEn] = useState(product?.descriptionEn ?? '');
   const [category, setCategory] = useState(product?.categoryId ?? categoryId);
   const [description, setDescription] = useState(product?.description ?? '');
   const [price, setPrice] = useState(product?.price != null ? String(product.price) : '');
@@ -98,6 +102,10 @@ export function ProductEditor({ product, categoryId, categories, sizeTemplate, o
         categoryId: category,
         name: name.trim(),
         description: description.trim(),
+        nameRu: nameRu.trim(),
+        nameEn: nameEn.trim(),
+        descriptionRu: descriptionRu.trim(),
+        descriptionEn: descriptionEn.trim(),
         price: useSizes ? null : Number.parseInt(price, 10),
         imageUrl: imageUrl.trim() || null,
         isAvailable,
@@ -235,6 +243,46 @@ export function ProductEditor({ product, categoryId, categories, sizeTemplate, o
             className={`${inputClass} resize-none`}
           />
         </div>
+
+        {/* --------------------------- Tarjimalar --------------------------- */}
+        <details className="rounded-2xl border border-black/10 p-3 dark:border-white/15">
+          <summary className="cursor-pointer text-sm font-medium">
+            Tarjimalar (RU / EN)
+            {nameRu || nameEn ? <span className="ml-2 text-xs opacity-60">to‘ldirilgan</span> : null}
+          </summary>
+          <p className="mt-2 text-xs opacity-60">
+            Bo‘sh qoldirsangiz, boshqa tillarda ham o‘zbekcha matn ko‘rsatiladi.
+          </p>
+
+          <div className="mt-3 space-y-2">
+            <input
+              value={nameRu}
+              onChange={(event) => setNameRu(event.target.value)}
+              placeholder="Название (RU)"
+              className={inputClass}
+            />
+            <textarea
+              value={descriptionRu}
+              onChange={(event) => setDescriptionRu(event.target.value)}
+              rows={2}
+              placeholder="Описание (RU)"
+              className={`${inputClass} resize-none`}
+            />
+            <input
+              value={nameEn}
+              onChange={(event) => setNameEn(event.target.value)}
+              placeholder="Name (EN)"
+              className={inputClass}
+            />
+            <textarea
+              value={descriptionEn}
+              onChange={(event) => setDescriptionEn(event.target.value)}
+              rows={2}
+              placeholder="Description (EN)"
+              className={`${inputClass} resize-none`}
+            />
+          </div>
+        </details>
 
         {/* ----------------------------- Narxlar ---------------------------- */}
         <div className="rounded-2xl border border-black/10 p-3 dark:border-white/15">

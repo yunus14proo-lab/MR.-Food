@@ -20,6 +20,12 @@ services:
       - key: NODE_ENV
         value: production
 
+      # Yetkazib berish: summa chegaradan kam bo'lsa shu narx, aks holda bepul
+      - key: MR_FOOD_DELIVERY_FEE
+        value: "5000"
+      - key: MR_FOOD_FREE_DELIVERY_FROM
+        value: "100000"
+
       # Telegram bot webhook rejimida ishlaydi; WEBHOOK_URL bo'sh bo'lsa
       # Render'ning RENDER_EXTERNAL_URL qiymati avtomatik ishlatiladi.
       - key: BOT_MODE

@@ -9,6 +9,7 @@
  * tizimi tozalanadi, baza esa saqlanib qoladi.
  */
 
+const { CATEGORY_TRANSLATIONS, PRODUCT_TRANSLATIONS } = require('../data/menu-i18n');
 const { createLogger } = require('../utils/logger');
 
 const log = createLogger('repo:menu');
@@ -59,12 +60,20 @@ async function loadRawCategories() {
       sortOrder: category.sortOrder,
       // O'lchamlar mahsulot variantlaridan olinadi
       sizes: null,
+      i18n: {
+        ru: { name: category.nameRu || '', description: category.descriptionRu || '' },
+        en: { name: category.nameEn || '', description: category.descriptionEn || '' },
+      },
       items: category.products.map((product) => {
         const hasVariants = product.variants.length > 0;
         return {
           id: product.id,
           name: product.name,
           description: product.description || '',
+          i18n: {
+            ru: { name: product.nameRu || '', description: product.descriptionRu || '' },
+            en: { name: product.nameEn || '', description: product.descriptionEn || '' },
+          },
           price: hasVariants ? undefined : product.price,
           prices: hasVariants ? product.variants.map((v) => v.price) : undefined,
           sizes: hasVariants
@@ -123,11 +132,16 @@ async function seedFromStatic(staticMenu) {
   const variantRows = [];
 
   for (const category of RAW_CATEGORIES) {
+    const categoryI18n = CATEGORY_TRANSLATIONS[category.id] || {};
     categoryRows.push({
       id: category.id,
       name: category.name,
       emoji: category.emoji || '',
       description: category.description || '',
+      nameRu: categoryI18n.ru?.name || null,
+      nameEn: categoryI18n.en?.name || null,
+      descriptionRu: categoryI18n.ru?.description || null,
+      descriptionEn: categoryI18n.en?.description || null,
       sortOrder: category.sortOrder === undefined ? 99 : category.sortOrder,
     });
 
@@ -135,11 +149,16 @@ async function seedFromStatic(staticMenu) {
       const hasSizes = Array.isArray(item.prices) && item.prices.length > 0;
       const sizes = category.sizes || PIZZA_SIZES;
 
+      const productI18n = PRODUCT_TRANSLATIONS[item.id] || {};
       productRows.push({
         id: item.id,
         categoryId: category.id,
         name: item.name,
         description: item.description || '',
+        nameRu: productI18n.ru?.name || null,
+        nameEn: productI18n.en?.name || null,
+        descriptionRu: productI18n.ru?.description || null,
+        descriptionEn: productI18n.en?.description || null,
         price: hasSizes ? null : item.price,
         isAvailable: item.isAvailable !== false,
         sortOrder: index + 1,
@@ -179,6 +198,63 @@ async function seedFromStatic(staticMenu) {
   return { seeded: true, categories: categoryRows.length, products: productRows.length };
 }
 
+/**
+ * Mavjud yozuvlarga yetishmayotgan tarjimalarni to'ldiradi.
+ *
+ * Menyu allaqachon bazada bo'lgan holat uchun (seed qayta ishlamaydi).
+ * Idempotent: faqat BO'SH maydonlar to'ldiriladi, admin kiritgan tarjimalarga
+ * tegilmaydi.
+ */
+async function fillMissingTranslations() {
+  const prisma = db();
+  if (!prisma) return { filled: 0 };
+
+  let filled = 0;
+
+  const categories = await prisma.menuCategory.findMany({
+    where: { OR: [{ nameRu: null }, { nameEn: null }] },
+    select: { id: true, nameRu: true, nameEn: true, descriptionRu: true, descriptionEn: true },
+  });
+
+  for (const category of categories) {
+    const translation = CATEGORY_TRANSLATIONS[category.id];
+    if (!translation) continue;
+    await prisma.menuCategory.update({
+      where: { id: category.id },
+      data: {
+        nameRu: category.nameRu ?? translation.ru?.name ?? null,
+        nameEn: category.nameEn ?? translation.en?.name ?? null,
+        descriptionRu: category.descriptionRu ?? translation.ru?.description ?? null,
+        descriptionEn: category.descriptionEn ?? translation.en?.description ?? null,
+      },
+    });
+    filled += 1;
+  }
+
+  const products = await prisma.menuProduct.findMany({
+    where: { OR: [{ nameRu: null }, { nameEn: null }] },
+    select: { id: true, nameRu: true, nameEn: true, descriptionRu: true, descriptionEn: true },
+  });
+
+  for (const product of products) {
+    const translation = PRODUCT_TRANSLATIONS[product.id];
+    if (!translation) continue;
+    await prisma.menuProduct.update({
+      where: { id: product.id },
+      data: {
+        nameRu: product.nameRu ?? translation.ru?.name ?? null,
+        nameEn: product.nameEn ?? translation.en?.name ?? null,
+        descriptionRu: product.descriptionRu ?? translation.ru?.description ?? null,
+        descriptionEn: product.descriptionEn ?? translation.en?.description ?? null,
+      },
+    });
+    filled += 1;
+  }
+
+  if (filled > 0) log.info(`Tarjimalar to’ldirildi: ${filled} ta yozuv`);
+  return { filled };
+}
+
 /* ------------------------------ Yozish (admin) ------------------------- */
 
 async function upsertCategory(data) {
@@ -187,6 +263,10 @@ async function upsertCategory(data) {
     name: data.name,
     emoji: data.emoji || '',
     description: data.description || '',
+    nameRu: data.nameRu === undefined ? undefined : data.nameRu || null,
+    nameEn: data.nameEn === undefined ? undefined : data.nameEn || null,
+    descriptionRu: data.descriptionRu === undefined ? undefined : data.descriptionRu || null,
+    descriptionEn: data.descriptionEn === undefined ? undefined : data.descriptionEn || null,
     sortOrder: data.sortOrder === undefined ? 99 : data.sortOrder,
     isActive: data.isActive !== false,
   };
@@ -212,6 +292,10 @@ async function upsertProduct(data) {
     description: data.description || '',
     price: hasVariants ? null : data.price,
     imageUrl: data.imageUrl === undefined ? undefined : data.imageUrl || null,
+    nameRu: data.nameRu === undefined ? undefined : data.nameRu || null,
+    nameEn: data.nameEn === undefined ? undefined : data.nameEn || null,
+    descriptionRu: data.descriptionRu === undefined ? undefined : data.descriptionRu || null,
+    descriptionEn: data.descriptionEn === undefined ? undefined : data.descriptionEn || null,
     isAvailable: data.isAvailable !== false,
     sortOrder: data.sortOrder === undefined ? 99 : data.sortOrder,
   };
@@ -285,6 +369,7 @@ module.exports = {
   loadRawCategories,
   loadForAdmin,
   seedFromStatic,
+  fillMissingTranslations,
   upsertCategory,
   deleteCategory,
   upsertProduct,
