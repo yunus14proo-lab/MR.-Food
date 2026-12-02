@@ -142,6 +142,9 @@ const uz: Dict = {
   'onb.next': 'Keyingisi',
   'onb.later': 'Keyinroq',
   'onb.start': 'Boshlash',
+
+  // Mualliflik
+  'footer.madeBy': 'Yaratuvchi:',
 };
 
 const ru: Dict = {
@@ -252,6 +255,8 @@ const ru: Dict = {
   'onb.next': 'Далее',
   'onb.later': 'Позже',
   'onb.start': 'Начать',
+
+  'footer.madeBy': 'Создано:',
 };
 
 const en: Dict = {
@@ -362,6 +367,8 @@ const en: Dict = {
   'onb.next': 'Next',
   'onb.later': 'Later',
   'onb.start': 'Get started',
+
+  'footer.madeBy': 'Made by',
 };
 
 const DICTIONARIES: Record<Lang, Dict> = { uz, ru, en };

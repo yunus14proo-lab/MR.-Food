@@ -7,6 +7,7 @@ import { ProductSheet } from '@/components/catalog/ProductSheet';
 import { StickyCartBar } from '@/components/cart/StickyCartBar';
 import { StoryViewer } from '@/components/home/Stories';
 import { BottomNav } from '@/components/layout/BottomNav';
+import { Footer } from '@/components/layout/Footer';
 import { TopBar } from '@/components/layout/TopBar';
 import { OnboardingOverlay } from '@/components/onboarding/OnboardingOverlay';
 import { ToastHost } from '@/components/ui/Toast';
@@ -53,6 +54,8 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
       <div className="mx-auto min-h-screen w-full max-w-lg pb-[150px]">
         <TopBar />
         <main className="px-4">{children}</main>
+        {/* Mualliflik havolasi — barcha kontentdan keyin, eng pastda */}
+        <Footer />
       </div>
 
       <StickyCartBar />
