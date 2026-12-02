@@ -37,7 +37,7 @@ Server: `http://localhost:3000` · Health: `http://localhost:3000/health`
 | `BOT_MODE` | `auto` / `webhook` / `polling` / `off` | `TELEGRAM_BOT_MODE` |
 | `WEBHOOK_URL` | Webhook uchun tashqi manzil | `RENDER_EXTERNAL_URL`, `PUBLIC_URL`, `BASE_URL` |
 | `DATABASE_URL` | PostgreSQL ulanishi (Neon pooler) | `POSTGRES_URL` |
-| `DIRECT_DATABASE_URL` | Migratsiyalar uchun pooler'siz ulanish (Prisma talab qiladi) | — |
+| `DIRECT_DATABASE_URL` | *Ixtiyoriy* — migratsiyalar uchun pooler'siz ulanish; bo'sh bo'lsa `DATABASE_URL` dan avtomatik hisoblanadi | — |
 | `CORS_ORIGINS` | Frontend domenlari (vergul bilan) | `CORS_ORIGIN`, `ALLOWED_ORIGINS` |
 | `ADMIN_API_KEY` | `PATCH /api/orders/:id/status` va admin endpointlari uchun | `MR_FOOD_ADMIN_KEY` |
 
@@ -207,8 +207,9 @@ Polling 409 (`Conflict`) kelsa: webhook o'chiriladi va eksponensial backoff bila
 ## 5. Render'ga deploy
 
 1. **Web Service** yarating → `Root Directory: backend`
-2. Build: `npm install && npx prisma generate && npx prisma migrate deploy`
-   (yoki `npm run render-build`)
+2. Build: `npm install && npm run db:setup`
+   (`db:setup` = Prisma client + migratsiyalar; `DIRECT_DATABASE_URL` ni o'zi hisoblaydi
+   va Neon "uyqudan uyg'onayotgan" paytdagi P1001 xatosida 3 marta qayta uriniladi)
 3. Start: `npm start`
 4. Health Check Path: `/health`
 5. Environment:
@@ -222,18 +223,16 @@ BOT_MODE=webhook
 WEBHOOK_URL=https://<render-service>.onrender.com
 TELEGRAM_WEBHOOK_SECRET=<tasodifiy uzun satr>
 DATABASE_URL=<Neon pooler ulanishi>
-DIRECT_DATABASE_URL=<Neon pooler'siz ulanish ("-pooler" siz host)>
 CORS_ORIGINS=https://<vercel-domeningiz>
 ADMIN_API_KEY=<tasodifiy uzun satr>
 ```
 
-> **Neon haqida:** `DATABASE_URL` — `...-pooler.<region>.aws.neon.tech` (ilova uchun),
-> `DIRECT_DATABASE_URL` — xuddi shu manzil, lekin host nomidan `-pooler` olib
-> tashlangan (migratsiyalar uchun). Prisma schema'da `directUrl` shu o'zgaruvchiga
-> bog'langan, shuning uchun u **har qanday muhitda to'ldirilgan bo'lishi shart**,
-> aks holda `prisma generate` / `migrate` xato beradi.
-> Neon satridagi `channel_binding=require` parametrini olib tashlang — Prisma uni
-> tushunmaydi; `sslmode=require` yetarli.
+> **Neon haqida:** `DATABASE_URL` sifatida Neon bergan satrni o'zgartirmasdan
+> qo'yavering (`...-pooler.<region>.aws.neon.tech`). Qolganini backend o'zi bajaradi:
+> - migratsiyalar uchun pooler'siz `DIRECT_DATABASE_URL` ni hisoblab oladi
+>   (Prisma `directUrl` siz **P1012** xatosi bilan build'ni yiqitadi);
+> - Prisma tushunmaydigan `channel_binding=require` parametrini olib tashlaydi;
+> - Neon "uxlab qolgan" bo'lsa, migratsiyani 3 marta qayta urinadi (**P1001**).
 
 `WEBHOOK_URL` ni qo'ymasangiz ham Render `RENDER_EXTERNAL_URL` ni o'zi beradi va `BOT_MODE=auto` webhook'ni o'rnatadi.
 Webhook server ko'tarilgandan keyin avtomatik `setWebhook` qilinadi — qo'lda chaqirish shart emas.

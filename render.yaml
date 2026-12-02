@@ -8,7 +8,9 @@ services:
     runtime: node
     plan: free
     rootDir: backend
-    buildCommand: npm install && npx prisma generate && npx prisma migrate deploy
+    # db-setup DIRECT_DATABASE_URL ni DATABASE_URL dan avtomatik hisoblaydi,
+    # shuning uchun build faqat DATABASE_URL bilan ham o'tadi.
+    buildCommand: npm install && npm run db:setup
     startCommand: npm start
     healthCheckPath: /health
     autoDeploy: true
@@ -47,8 +49,7 @@ services:
       - key: DATABASE_URL
         sync: false
 
-      # Migratsiyalar uchun to'g'ridan-to'g'ri (pooler'siz) ulanish.
-      # Neon'da host nomidan "-pooler" ni olib tashlang.
-      # Prisma schema shu o'zgaruvchini talab qiladi — bo'sh qoldirib bo'lmaydi.
+      # IXTIYORIY: migratsiyalar uchun pooler'siz ulanish.
+      # Bo'sh qoldirsangiz, build uni DATABASE_URL dan avtomatik hisoblaydi.
       - key: DIRECT_DATABASE_URL
         sync: false

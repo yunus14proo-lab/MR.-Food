@@ -15,7 +15,9 @@ datasource db {
   // Ilova ulanishi (Neon pooler / PgBouncer)
   url       = env("DATABASE_URL")
   // Migratsiyalar uchun to'g'ridan-to'g'ri ulanish (pooler'siz).
-  // Yo'q bo'lsa Prisma DATABASE_URL ni ishlatadi.
+  // DIQQAT: Prisma bu env'siz P1012 xatosi beradi va build yiqiladi.
+  // Shuning uchun u `scripts/db-setup.js` da DATABASE_URL dan avtomatik
+  // hisoblanadi, runtime'da esa `src/config/env.js` to'ldiradi.
   directUrl = env("DIRECT_DATABASE_URL")
 }
 

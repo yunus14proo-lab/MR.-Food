@@ -14,17 +14,16 @@
     "prisma:push": "prisma db push",
     "prisma:migrate": "prisma migrate deploy",
     "prisma:studio": "prisma studio",
-    "build": "prisma generate",
-    "render-build": "npm install && prisma generate && prisma migrate deploy",
+    "db:setup": "node scripts/db-setup.js",
+    "build": "npm run db:setup",
+    "render-build": "npm install && npm run db:setup",
     "postinstall": "prisma generate || echo \"prisma generate skipped\""
   },
   "dependencies": {
     "@prisma/client": "^5.22.0",
     "cors": "^2.8.5",
     "dotenv": "^16.4.7",
-    "express": "^4.21.2"
-  },
-  "devDependencies": {
+    "express": "^4.21.2",
     "prisma": "^5.22.0"
   }
 }

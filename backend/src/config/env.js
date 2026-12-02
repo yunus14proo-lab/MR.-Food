@@ -103,7 +103,41 @@ if (miniAppUrlIsValid && !corsOrigins.includes(miniAppUrl)) corsOrigins.push(min
 const corsAllowAll = toBool(pick('CORS_ALLOW_ALL'), corsOrigins.length === 0);
 
 // --- Baza -----------------------------------------------------------------
-const databaseUrl = pick('DATABASE_URL', 'POSTGRES_URL', 'POSTGRESQL_URL');
+/** Prisma tushunmaydigan parametrlarni (channel_binding) olib tashlaydi. */
+function sanitizeDbUrl(value) {
+  if (!value) return '';
+  const trimmed = value.trim().replace(/^["']|["']$/g, '');
+  try {
+    const url = new URL(trimmed);
+    url.searchParams.delete('channel_binding');
+    return url.toString();
+  } catch {
+    return trimmed.replace(/[?&]channel_binding=[^&]*/g, '');
+  }
+}
+
+/** Pooler ulanishidan to'g'ridan-to'g'ri ulanishni hosil qiladi (Neon). */
+function deriveDirectDbUrl(value) {
+  try {
+    const url = new URL(value);
+    url.hostname = url.hostname.replace('-pooler', '');
+    url.searchParams.delete('pgbouncer');
+    url.searchParams.delete('connection_limit');
+    return url.toString();
+  } catch {
+    return value;
+  }
+}
+
+const databaseUrl = sanitizeDbUrl(pick('DATABASE_URL', 'POSTGRES_URL', 'POSTGRESQL_URL'));
+
+// Prisma schema'dagi `directUrl = env("DIRECT_DATABASE_URL")` bo'sh bo'lsa
+// P1012 xatosi beradi — shuning uchun qiymatni shu yerda kafolatlaymiz.
+if (databaseUrl) {
+  process.env.DATABASE_URL = databaseUrl;
+  const directUrl = sanitizeDbUrl(pick('DIRECT_DATABASE_URL', 'DIRECT_URL'));
+  process.env.DIRECT_DATABASE_URL = directUrl || deriveDirectDbUrl(databaseUrl);
+}
 const dataDir = path.resolve(pick('DATA_DIR') || path.join(__dirname, '..', '..', 'data'));
 
 const env = {
