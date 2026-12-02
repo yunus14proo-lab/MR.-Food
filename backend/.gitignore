@@ -9,3 +9,6 @@ node_modules/
 
 # Build natijasi: statik eksport qilingan Mini App (git da saqlanmaydi)
 public/mini-app/
+
+# Mini App build holati (build paytida yoziladi)
+mini-app-build.json

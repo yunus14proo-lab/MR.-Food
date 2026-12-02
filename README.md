@@ -50,12 +50,36 @@ frontend esa "demo rejimi"da lokal menyu bilan ishlaydi.
 |---|---|---|
 | backend | `TELEGRAM_BOT_TOKEN` | @BotFather tokeni |
 | backend | `MR_FOOD_KITCHEN_CHAT_ID` | oshxona guruhi chat ID (keyin qo'shiladi) |
-| backend | `MINI_APP_URL` | Vercel domeni (`/start` tugmasi shuni ochadi) |
-| backend | `CORS_ORIGINS` | Vercel domeni |
-| backend | `DATABASE_URL` | Render PostgreSQL |
-| frontend | `NEXT_PUBLIC_API_URL` | Render backend manzili |
+| backend | `DATABASE_URL` | PostgreSQL (Neon / Render) |
+| backend | `MINI_APP_URL` | **bo'sh qoldiring** — avtomatik aniqlanadi |
+| backend | `CORS_ORIGINS` | **bo'sh qoldiring** — bitta domen, CORS kerak emas |
 
-Deploy: **backend → Render**, **frontend → Vercel** (Root Directory: `frontend`).
+### Deploy: bitta Render servisi
+
+Render build paytida frontend statik HTML'ga eksport qilinib (`output: 'export'`)
+backend ichiga ko'chiriladi, shuning uchun **bitta servis** ham API'ni, ham Mini
+App'ni beradi:
+
+```
+https://<servis>.onrender.com/        -> Mini App
+https://<servis>.onrender.com/api/    -> API
+```
+
+Afzalligi: alohida hosting shart emas, CORS muammosi yo'q, `MINI_APP_URL`
+`RENDER_EXTERNAL_URL` dan o'zi olinadi — qo'lda yozish kerak emas.
+
+Tekshirish: `GET /health` → `miniApp.bundled: true`, `miniApp.urlSource: "self"`.
+
+### Frontend'ni alohida hostingga chiqarish (ixtiyoriy)
+
+Render bepul tarifida servis 15 daqiqa tinch tursa uxlaydi va birinchi ochilish
+~50 soniya ketishi mumkin. Tezlik muhim bo'lsa frontend'ni Vercel'ga chiqaring:
+
+1. Vercel'da **Root Directory** = `frontend`
+2. `NEXT_PUBLIC_API_URL` = Render backend manzili
+3. Render'da `MINI_APP_URL` va `CORS_ORIGINS` = Vercel domeni
+
+Shunda backend ichidagi nusxa ishlatilmaydi (`MINI_APP_URL` ustun turadi).
 
 ---
 

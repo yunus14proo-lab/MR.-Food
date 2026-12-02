@@ -24,17 +24,33 @@ const BACKEND_DIR = path.join(__dirname, '..');
 const FRONTEND_DIR = path.join(BACKEND_DIR, '..', 'frontend');
 const SOURCE_DIR = path.join(FRONTEND_DIR, 'out');
 const TARGET_DIR = path.join(BACKEND_DIR, 'public', 'mini-app');
+// Natija /health orqali ko'rinadi — deploy logini qo'lda o'qish shart bo'lmasin.
+const STATUS_FILE = path.join(BACKEND_DIR, 'mini-app-build.json');
 
 function log(message) {
   console.log(`[mini-app] ${message}`);
 }
 
+function writeStatus(data) {
+  try {
+    fs.writeFileSync(
+      STATUS_FILE,
+      JSON.stringify({ at: new Date().toISOString(), node: process.version, ...data }, null, 2)
+    );
+  } catch (error) {
+    log(`Holat fayli yozilmadi: ${error.message}`);
+  }
+}
+
 /** Yiqilmaydi: muammo bo'lsa sababni aytadi va deploy davom etadi. */
-function giveUp(reason) {
+function giveUp(reason, details) {
+  writeStatus({ ok: false, reason, ...(details || {}) });
   log(`O'TKAZIB YUBORILDI — ${reason}`);
   log('API va Telegram bot normal ishlaydi; Mini App esa tarqatilmaydi.');
   process.exit(0);
 }
+
+let lastRun = null;
 
 function run(command, args, cwd, extraEnv) {
   log(`${command} ${args.join(' ')}  (${path.basename(cwd)})`);
@@ -44,16 +60,52 @@ function run(command, args, cwd, extraEnv) {
     shell: process.platform === 'win32',
     env: { ...process.env, ...extraEnv },
   });
+  lastRun = {
+    command: `${command} ${args.join(' ')}`,
+    status: result.status,
+    // SIGKILL -> xotira yetmagan bo'lishi mumkin (Render bepul tarifi)
+    signal: result.signal || null,
+    spawnError: result.error ? result.error.message : null,
+  };
+  if (result.status !== 0) log(`  -> status: ${result.status}, signal: ${result.signal || 'yo’q'}`);
   return result.status === 0;
 }
 
+/** Yaqinda muvaffaqiyatli yig'ilganmi? (bir deployda ikki marta yugurmaslik uchun) */
+function alreadyFresh() {
+  try {
+    if (!fs.existsSync(path.join(TARGET_DIR, 'index.html'))) return false;
+    const status = JSON.parse(fs.readFileSync(STATUS_FILE, 'utf8'));
+    if (!status.ok) return false;
+    return Date.now() - new Date(status.at).getTime() < 60 * 60 * 1000;
+  } catch {
+    return false;
+  }
+}
+
 function main() {
+  // `--only-render` — faqat Render muhitida ishlaydi (postinstall orqali chaqiriladi).
+  if (process.argv.includes('--only-render') && String(process.env.RENDER || '') !== 'true') {
+    return;
+  }
+
   if (String(process.env.MR_FOOD_SKIP_MINI_APP || '').toLowerCase() === 'true') {
     giveUp('MR_FOOD_SKIP_MINI_APP=true');
   }
 
+  if (alreadyFresh()) {
+    log('Allaqachon yig’ilgan — qayta yig’ilmaydi.');
+    return;
+  }
+
   if (!fs.existsSync(path.join(FRONTEND_DIR, 'package.json'))) {
-    giveUp(`frontend papkasi topilmadi: ${FRONTEND_DIR}`);
+    let parentListing;
+    try {
+      parentListing = fs.readdirSync(path.join(BACKEND_DIR, '..')).slice(0, 25);
+    } catch (error) {
+      parentListing = `o'qib bo'lmadi: ${error.message}`;
+    }
+    giveUp('frontend papkasi topilmadi', { frontendDir: FRONTEND_DIR, parentListing });
   }
 
   // --- 1) Bog'liqliklar ---------------------------------------------------
@@ -65,7 +117,7 @@ function main() {
   if (!run('npm', installArgs, FRONTEND_DIR)) {
     // `npm ci` lock fayli mos kelmasa yiqiladi — oddiy install bilan urinamiz
     if (!hasLock || !run('npm', ['install', '--no-audit', '--no-fund'], FRONTEND_DIR)) {
-      giveUp('frontend bog’liqliklari o’rnatilmadi');
+      giveUp('frontend bog’liqliklari o’rnatilmadi', { lastRun });
     }
   }
 
@@ -78,11 +130,11 @@ function main() {
   };
 
   if (!run('npm', ['run', 'build'], FRONTEND_DIR, buildEnv)) {
-    giveUp('Next.js build muvaffaqiyatsiz tugadi');
+    giveUp('Next.js build muvaffaqiyatsiz tugadi', { lastRun });
   }
 
   if (!fs.existsSync(path.join(SOURCE_DIR, 'index.html'))) {
-    giveUp(`eksport natijasi topilmadi: ${SOURCE_DIR}/index.html`);
+    giveUp('eksport natijasi topilmadi', { sourceDir: SOURCE_DIR, lastRun });
   }
 
   // --- 3) Backend ichiga ko'chirish --------------------------------------
@@ -95,6 +147,7 @@ function main() {
     .filter((name) => name.endsWith('.html'))
     .sort();
 
+  writeStatus({ ok: true, reason: null, pages, targetDir: TARGET_DIR });
   log(`Tayyor: ${TARGET_DIR}`);
   log(`Sahifalar (${pages.length}): ${pages.join(', ')}`);
 }

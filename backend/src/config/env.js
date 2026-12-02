@@ -210,6 +210,8 @@ const env = {
   miniApp: {
     bundled: miniAppBundled,
     dir: miniAppDistDir,
+    // build-miniapp.js shu faylga natijani yozadi (/health orqali ko'rinadi)
+    statusFile: path.join(__dirname, '..', '..', 'mini-app-build.json'),
   },
   publicBaseUrl,
 

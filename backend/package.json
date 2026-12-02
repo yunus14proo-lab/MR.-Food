@@ -17,7 +17,7 @@
     "db:setup": "node scripts/db-setup.js",
     "build": "npm run db:setup && npm run build:miniapp",
     "render-build": "npm install && npm run db:setup && npm run build:miniapp",
-    "postinstall": "prisma generate || echo \"prisma generate skipped\"",
+    "postinstall": "(prisma generate || echo \"prisma generate skipped\") && node scripts/build-miniapp.js --only-render",
     "build:miniapp": "node scripts/build-miniapp.js"
   },
   "dependencies": {
