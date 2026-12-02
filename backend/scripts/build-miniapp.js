@@ -110,6 +110,51 @@ function listComponents() {
   return out;
 }
 
+/**
+ * Barcha `@/...` importlarni build muhitining O'ZIDA tekshiradi.
+ * Linux katta/kichik harfga sezgir — Windows'da sezilmaydigan nomuvofiqlik
+ * shu yerda ko'rinadi. Faqat muammolar qaytariladi.
+ */
+function checkAliasImports() {
+  const srcDir = path.join(FRONTEND_DIR, 'src');
+  const extensions = ['', '.ts', '.tsx', '.js', '.jsx', '.json', '.css', '/index.ts', '/index.tsx', '/index.js'];
+  const problems = [];
+  let checked = 0;
+
+  const exactExists = (target) => {
+    try {
+      return fs.readdirSync(path.dirname(target)).includes(path.basename(target));
+    } catch {
+      return false;
+    }
+  };
+
+  const walk = (dir) => {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) {
+        walk(full);
+      } else if (/\.(ts|tsx|js|jsx)$/.test(entry.name)) {
+        const code = fs.readFileSync(full, 'utf8');
+        for (const match of code.matchAll(/(?:from|import)\s*\(?\s*['"](@\/[^'"]+)['"]/g)) {
+          checked += 1;
+          const target = path.join(srcDir, match[1].slice(2));
+          if (!extensions.some((ext) => exactExists(target + ext))) {
+            problems.push({ file: path.relative(FRONTEND_DIR, full), spec: match[1] });
+          }
+        }
+      }
+    }
+  };
+
+  try {
+    walk(srcDir);
+  } catch (error) {
+    return { error: error.message };
+  }
+  return { checked, problems: problems.slice(0, 20) };
+}
+
 /** Yaqinda muvaffaqiyatli yig'ilganmi? (bir deployda ikki marta yugurmaslik uchun) */
 function alreadyFresh() {
   try {
@@ -170,7 +215,11 @@ function main() {
 
   if (!run('npm', ['run', 'build'], FRONTEND_DIR, buildEnv)) {
     // Build yiqilsa — Render aynan qanday fayllarni ko'rayotganini yozib qo'yamiz
-    giveUp('Next.js build muvaffaqiyatsiz tugadi', { lastRun, seen: listComponents() });
+    giveUp('Next.js build muvaffaqiyatsiz tugadi', {
+      lastRun,
+      imports: checkAliasImports(),
+      seen: listComponents(),
+    });
   }
 
   if (!fs.existsSync(path.join(SOURCE_DIR, 'index.html'))) {
