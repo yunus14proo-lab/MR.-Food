@@ -1,0 +1,149 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --font-app: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  /* Telegram mavzusidan kelgan qiymatlar lib/telegram.ts tomonidan yangilanadi */
+  --tg-bg: #fff8f3;
+  --tg-text: #140a0e;
+
+  --app-bg: #fff8f3;
+  --app-surface: 255 255 255;
+  --app-border: 255 255 255;
+  --app-text: #140a0e;
+  --app-muted: #5c5156;
+}
+
+.dark {
+  --app-bg: #120b0f;
+  --app-surface: 32 22 27;
+  --app-border: 255 255 255;
+  --app-text: #fdf6f3;
+  --app-muted: #a79fa3;
+}
+
+* {
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  background-color: var(--app-bg);
+  color: var(--app-text);
+  font-family: var(--font-app);
+  overscroll-behavior-y: none;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Ishtahani ochuvchi fon: iliq gradient + yumshoq nur dog'lari */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(60% 40% at 15% 0%, rgba(255, 122, 24, 0.22), transparent 70%),
+    radial-gradient(50% 35% at 90% 8%, rgba(255, 196, 61, 0.2), transparent 72%),
+    radial-gradient(70% 50% at 50% 100%, rgba(255, 68, 35, 0.14), transparent 70%);
+}
+
+.dark body::before {
+  background:
+    radial-gradient(60% 40% at 15% 0%, rgba(255, 122, 24, 0.16), transparent 70%),
+    radial-gradient(50% 35% at 90% 8%, rgba(255, 196, 61, 0.12), transparent 72%),
+    radial-gradient(70% 50% at 50% 100%, rgba(255, 68, 35, 0.12), transparent 70%);
+}
+
+/* Stories progress bar (inline style orqali ishlatiladi) */
+@keyframes story-progress {
+  0% {
+    transform: scaleX(0);
+  }
+  100% {
+    transform: scaleX(1);
+  }
+}
+
+@layer utilities {
+  /* Apple-inspired glassmorphism */
+  .glass {
+    background-color: rgb(var(--app-surface) / 0.72);
+    border: 1px solid rgb(var(--app-border) / 0.5);
+    backdrop-filter: blur(18px) saturate(160%);
+    -webkit-backdrop-filter: blur(18px) saturate(160%);
+    box-shadow: 0 8px 32px -8px rgba(20, 10, 14, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+  }
+
+  .dark .glass {
+    background-color: rgb(var(--app-surface) / 0.66);
+    border-color: rgb(var(--app-border) / 0.1);
+    box-shadow: 0 8px 32px -8px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  }
+
+  .glass-strong {
+    background-color: rgb(var(--app-surface) / 0.9);
+    border: 1px solid rgb(var(--app-border) / 0.6);
+    backdrop-filter: blur(26px) saturate(180%);
+    -webkit-backdrop-filter: blur(26px) saturate(180%);
+  }
+
+  .dark .glass-strong {
+    background-color: rgb(var(--app-surface) / 0.88);
+    border-color: rgb(var(--app-border) / 0.12);
+  }
+
+  .text-muted {
+    color: var(--app-muted);
+  }
+
+  .no-scrollbar {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .safe-bottom {
+    padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 0.5rem);
+  }
+
+  .safe-top {
+    padding-top: env(safe-area-inset-top, 0px);
+  }
+
+  .press {
+    transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.18s ease;
+  }
+
+  .press:active {
+    transform: scale(0.96);
+  }
+
+  .skeleton {
+    background-image: linear-gradient(
+      90deg,
+      rgb(var(--app-surface) / 0.5) 25%,
+      rgb(var(--app-surface) / 0.9) 37%,
+      rgb(var(--app-surface) / 0.5) 63%
+    );
+    background-size: 200% 100%;
+  }
+
+  .snap-x-mandatory {
+    scroll-snap-type: x mandatory;
+  }
+
+  .snap-start-always {
+    scroll-snap-align: start;
+    scroll-snap-stop: always;
+  }
+}

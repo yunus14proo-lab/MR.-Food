@@ -1,0 +1,173 @@
+'use strict';
+
+const path = require('path');
+const crypto = require('crypto');
+
+require('dotenv').config();
+
+/** Bir nechta env nom (fallback) ichidan birinchi to'ldirilganini oladi. */
+function pick(...names) {
+  for (const name of names) {
+    const value = process.env[name];
+    if (typeof value === 'string' && value.trim() !== '') return value.trim();
+  }
+  return '';
+}
+
+function toBool(value, fallback = false) {
+  if (value === undefined || value === null || value === '') return fallback;
+  return ['1', 'true', 'yes', 'on', 'ha'].includes(String(value).trim().toLowerCase());
+}
+
+function toInt(value, fallback = 0) {
+  const n = Number.parseInt(String(value ?? '').trim(), 10);
+  return Number.isFinite(n) ? n : fallback;
+}
+
+function isHttpsUrl(value) {
+  try {
+    const url = new URL(value);
+    return url.protocol === 'https:';
+  } catch {
+    return false;
+  }
+}
+
+function normalizeBaseUrl(value) {
+  if (!value) return '';
+  let url = value.trim();
+  if (!/^https?:\/\//i.test(url)) url = `https://${url}`;
+  return url.replace(/\/+$/, '');
+}
+
+const NODE_ENV = pick('NODE_ENV') || 'development';
+const IS_PROD = NODE_ENV === 'production';
+
+// --- Mini App URL ---------------------------------------------------------
+const MINI_APP_URL_FALLBACK = 'https://[MR_FOOD_VERCEL_URL]';
+const miniAppUrlRaw =
+  pick('MINI_APP_URL', 'WEB_APP_URL', 'MR_FOOD_MINI_APP_URL', 'MR_FOOD_WEB_APP_URL', 'FRONTEND_URL', 'PUBLIC_WEB_APP_URL') ||
+  MINI_APP_URL_FALLBACK;
+const miniAppUrl = normalizeBaseUrl(miniAppUrlRaw);
+// Telegram web_app tugmasi faqat haqiqiy HTTPS manzil bilan ishlaydi.
+const miniAppUrlIsValid = isHttpsUrl(miniAppUrl) && !/[[\]{}<>\s]/.test(miniAppUrl);
+
+// --- Telegram -------------------------------------------------------------
+const botToken = pick('TELEGRAM_BOT_TOKEN', 'BOT_TOKEN', 'MR_FOOD_BOT_TOKEN', 'TELEGRAM_TOKEN');
+const kitchenChatId = pick(
+  'MR_FOOD_KITCHEN_CHAT_ID',
+  'KITCHEN_CHAT_ID',
+  'MR_FOOD_GROUP_CHAT_ID',
+  'TELEGRAM_GROUP_ID',
+  'TELEGRAM_GROUP_CHAT_ID',
+  'TELEGRAM_CHAT_ID',
+  'GROUP_CHAT_ID'
+);
+const kitchenThreadId = pick('MR_FOOD_KITCHEN_THREAD_ID', 'KITCHEN_THREAD_ID', 'TELEGRAM_MESSAGE_THREAD_ID');
+
+const webhookBaseUrl = normalizeBaseUrl(
+  pick('WEBHOOK_URL', 'TELEGRAM_WEBHOOK_URL', 'MR_FOOD_WEBHOOK_URL', 'PUBLIC_URL', 'RENDER_EXTERNAL_URL', 'BASE_URL', 'APP_URL')
+);
+let webhookPath = pick('TELEGRAM_WEBHOOK_PATH', 'WEBHOOK_PATH') || '/api/telegram/webhook';
+if (!webhookPath.startsWith('/')) webhookPath = `/${webhookPath}`;
+
+const webhookSecret =
+  pick('TELEGRAM_WEBHOOK_SECRET', 'WEBHOOK_SECRET') || crypto.randomBytes(16).toString('hex');
+
+const botModeRaw = (pick('BOT_MODE', 'TELEGRAM_BOT_MODE') || 'auto').toLowerCase();
+const allowedModes = ['auto', 'webhook', 'polling', 'off', 'none', 'disabled'];
+const botModeInput = allowedModes.includes(botModeRaw) ? botModeRaw : 'auto';
+
+let botMode;
+if (!botToken) {
+  botMode = 'off';
+} else if (['off', 'none', 'disabled'].includes(botModeInput)) {
+  botMode = 'off';
+} else if (botModeInput === 'auto') {
+  // Render'da RENDER_EXTERNAL_URL avtomatik mavjud -> webhook, aks holda polling.
+  botMode = isHttpsUrl(webhookBaseUrl) ? 'webhook' : 'polling';
+} else if (botModeInput === 'webhook' && !isHttpsUrl(webhookBaseUrl)) {
+  // webhook so'ralgan, lekin manzil yo'q -> konflikt bo'lmasligi uchun polling'ga tushamiz.
+  botMode = 'polling';
+} else {
+  botMode = botModeInput;
+}
+
+// --- CORS -----------------------------------------------------------------
+const corsOriginsRaw = pick('CORS_ORIGINS', 'CORS_ORIGIN', 'ALLOWED_ORIGINS', 'FRONTEND_ORIGINS');
+const corsOrigins = corsOriginsRaw
+  .split(',')
+  .map((s) => s.trim().replace(/\/+$/, ''))
+  .filter(Boolean);
+if (miniAppUrlIsValid && !corsOrigins.includes(miniAppUrl)) corsOrigins.push(miniAppUrl);
+const corsAllowAll = toBool(pick('CORS_ALLOW_ALL'), corsOrigins.length === 0);
+
+// --- Baza -----------------------------------------------------------------
+const databaseUrl = pick('DATABASE_URL', 'POSTGRES_URL', 'POSTGRESQL_URL');
+const dataDir = path.resolve(pick('DATA_DIR') || path.join(__dirname, '..', '..', 'data'));
+
+const env = {
+  nodeEnv: NODE_ENV,
+  isProd: IS_PROD,
+  port: toInt(pick('PORT'), 3000),
+  host: pick('HOST') || '0.0.0.0',
+
+  miniAppUrl,
+  miniAppUrlIsValid,
+  miniAppUrlIsFallback: miniAppUrl === normalizeBaseUrl(MINI_APP_URL_FALLBACK),
+
+  telegram: {
+    botToken,
+    hasBotToken: Boolean(botToken),
+    kitchenChatId,
+    hasKitchenChat: Boolean(kitchenChatId),
+    kitchenThreadId: kitchenThreadId ? toInt(kitchenThreadId, 0) || undefined : undefined,
+    mode: botMode,
+    modeInput: botModeInput,
+    webhookBaseUrl,
+    webhookPath,
+    webhookUrl: isHttpsUrl(webhookBaseUrl) ? `${webhookBaseUrl}${webhookPath}` : '',
+    webhookSecret,
+    apiBase: `https://api.telegram.org`,
+    pollingTimeout: toInt(pick('TELEGRAM_POLLING_TIMEOUT'), 30),
+    requireInitData: toBool(pick('REQUIRE_TELEGRAM_INIT_DATA'), false),
+    // Guruhdan tashqari holat o'zgartirishga ruxsat etilgan Telegram ID'lar
+    adminIds: pick('MR_FOOD_ADMIN_IDS', 'TELEGRAM_ADMIN_IDS', 'ADMIN_TELEGRAM_IDS')
+      .split(',')
+      .map((id) => id.trim())
+      .filter(Boolean),
+  },
+
+  database: {
+    url: databaseUrl,
+    hasUrl: Boolean(databaseUrl),
+    dataDir,
+  },
+
+  cors: {
+    origins: corsOrigins,
+    allowAll: corsAllowAll,
+  },
+
+  adminApiKey: pick('ADMIN_API_KEY', 'MR_FOOD_ADMIN_KEY', 'ADMIN_KEY'),
+
+  brand: {
+    name: pick('MR_FOOD_BRAND_NAME', 'BRAND_NAME') || 'MR. FooD',
+    phone: pick('MR_FOOD_PHONE', 'SUPPORT_PHONE'),
+    workHours: pick('MR_FOOD_WORK_HOURS') || '09:00 - 23:00',
+    currency: pick('MR_FOOD_CURRENCY') || "so'm",
+    imageBaseUrl: normalizeBaseUrl(pick('IMAGE_BASE_URL', 'ASSET_BASE_URL')),
+  },
+
+  delivery: {
+    fee: toInt(pick('MR_FOOD_DELIVERY_FEE', 'DELIVERY_FEE'), 0),
+    minOrderAmount: toInt(pick('MR_FOOD_MIN_ORDER_AMOUNT', 'MIN_ORDER_AMOUNT'), 0),
+  },
+
+  rateLimit: {
+    windowMs: toInt(pick('ORDER_RATE_LIMIT_WINDOW_MS'), 60_000),
+    max: toInt(pick('ORDER_RATE_LIMIT_MAX'), 12),
+  },
+};
+
+module.exports = { env, pick, toBool, toInt, isHttpsUrl, normalizeBaseUrl };

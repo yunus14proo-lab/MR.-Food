@@ -1,0 +1,54 @@
+# MR. FooD — Render blueprint (ixtiyoriy).
+# Render dashboard'da "New +" -> "Blueprint" -> shu repo'ni tanlang.
+# Maxfiy qiymatlar (sync: false) Render UI'da qo'lda to'ldiriladi.
+
+services:
+  - type: web
+    name: mr-food-backend
+    runtime: node
+    plan: free
+    rootDir: backend
+    buildCommand: npm install && npx prisma generate && npx prisma migrate deploy
+    startCommand: npm start
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+
+      # Telegram bot webhook rejimida ishlaydi; WEBHOOK_URL bo'sh bo'lsa
+      # Render'ning RENDER_EXTERNAL_URL qiymati avtomatik ishlatiladi.
+      - key: BOT_MODE
+        value: webhook
+
+      # @BotFather tokeni
+      - key: TELEGRAM_BOT_TOKEN
+        sync: false
+
+      # Oshxona guruhi chat ID — guruh ulanganda shu yerga bitta qiymat yoziladi.
+      # Bo'sh bo'lsa buyurtmalar baribir saqlanadi (guruhga yuborish "skipped").
+      - key: MR_FOOD_KITCHEN_CHAT_ID
+        sync: false
+
+      # Mini App (Vercel) manzili
+      - key: MINI_APP_URL
+        sync: false
+
+      - key: CORS_ORIGINS
+        sync: false
+
+      - key: TELEGRAM_WEBHOOK_SECRET
+        generateValue: true
+
+      - key: ADMIN_API_KEY
+        generateValue: true
+
+      # PostgreSQL (Neon). Pooler ulanishi — ilova uchun.
+      - key: DATABASE_URL
+        sync: false
+
+      # Migratsiyalar uchun to'g'ridan-to'g'ri (pooler'siz) ulanish.
+      # Neon'da host nomidan "-pooler" ni olib tashlang.
+      # Prisma schema shu o'zgaruvchini talab qiladi — bo'sh qoldirib bo'lmaydi.
+      - key: DIRECT_DATABASE_URL
+        sync: false

@@ -1,0 +1,114 @@
+// MR. FooD — Prisma schema (PostgreSQL)
+//
+// Migratsiya:
+//   npx prisma migrate dev --name init      (lokal)
+//   npx prisma migrate deploy               (Render / production)
+// Yoki tezkor:
+//   npx prisma db push
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  // Ilova ulanishi (Neon pooler / PgBouncer)
+  url       = env("DATABASE_URL")
+  // Migratsiyalar uchun to'g'ridan-to'g'ri ulanish (pooler'siz).
+  // Yo'q bo'lsa Prisma DATABASE_URL ni ishlatadi.
+  directUrl = env("DIRECT_DATABASE_URL")
+}
+
+enum OrderStatus {
+  NEW
+  ACCEPTED
+  PREPARING
+  ON_THE_WAY
+  DELIVERED
+  CANCELLED
+}
+
+model Order {
+  id       Int         @id @default(autoincrement())
+  publicId String      @unique
+  status   OrderStatus @default(NEW)
+
+  // Mijoz
+  customerName String
+  phone        String
+  address      String?
+  landmark     String?
+  comment      String?
+
+  // Yetkazib berish / to'lov
+  deliveryType   String @default("delivery")
+  deliveryZoneId String @default("boston")
+  deliveryZone   String @default("Bo'ston")
+  deliveryFee    Int    @default(0)
+  paymentMethod  String @default("cash")
+
+  // Summalar (so'm)
+  itemsTotal Int
+  bumpTotal  Int @default(0)
+  total      Int
+
+  // Telegram
+  telegramUserId   String?
+  telegramUsername String?
+  telegramName     String?
+  kitchenChatId    String?
+  kitchenMessageId Int?
+
+  // Xizmat
+  source    String   @default("mini-app")
+  clientIp  String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  items      OrderItem[]
+  statusLogs OrderStatusLog[]
+
+  @@index([status, createdAt])
+  @@index([telegramUserId])
+  @@map("orders")
+}
+
+model OrderItem {
+  id      Int   @id @default(autoincrement())
+  orderId Int
+  order   Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  productId    String
+  name         String
+  categoryId   String
+  categoryName String
+
+  sizeId    String?
+  sizeLabel String?
+
+  unitPrice Int
+  quantity  Int @default(1)
+  lineTotal Int
+
+  isBump     Boolean @default(false)
+  bumpOfferId String?
+
+  @@index([orderId])
+  @@map("order_items")
+}
+
+model OrderStatusLog {
+  id      Int   @id @default(autoincrement())
+  orderId Int
+  order   Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  status    OrderStatus
+  fromStatus OrderStatus?
+  source    String       @default("api") // api | telegram | system
+  changedBy String?
+  note      String?
+  createdAt DateTime     @default(now())
+
+  @@index([orderId])
+  @@map("order_status_logs")
+}
