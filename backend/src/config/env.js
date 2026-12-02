@@ -71,8 +71,25 @@ const webhookBaseUrl = normalizeBaseUrl(
 let webhookPath = pick('TELEGRAM_WEBHOOK_PATH', 'WEBHOOK_PATH') || '/api/telegram/webhook';
 if (!webhookPath.startsWith('/')) webhookPath = `/${webhookPath}`;
 
-const webhookSecret =
-  pick('TELEGRAM_WEBHOOK_SECRET', 'WEBHOOK_SECRET') || crypto.randomBytes(16).toString('hex');
+/**
+ * Telegram `secret_token` uchun faqat A-Z a-z 0-9 _ - belgilariga ruxsat beradi
+ * (1-256 ta). Render'ning `generateValue: true` qiymati esa base64 bo'lishi
+ * mumkin (+ / =) — bunday token bilan setWebhook rad etiladi va bot polling'ga
+ * tushib qoladi. Shuning uchun noto'g'ri belgilar bo'lsa, qiymatni barqaror
+ * (deterministik) hex ko'rinishga aylantiramiz.
+ */
+const TELEGRAM_SECRET_RE = /^[A-Za-z0-9_-]{1,256}$/;
+const webhookSecretRaw = pick('TELEGRAM_WEBHOOK_SECRET', 'WEBHOOK_SECRET');
+let webhookSecretWasFixed = false;
+let webhookSecret;
+if (!webhookSecretRaw) {
+  webhookSecret = crypto.randomBytes(16).toString('hex');
+} else if (TELEGRAM_SECRET_RE.test(webhookSecretRaw) && webhookSecretRaw.length >= 8) {
+  webhookSecret = webhookSecretRaw;
+} else {
+  webhookSecret = crypto.createHash('sha256').update(webhookSecretRaw).digest('hex');
+  webhookSecretWasFixed = true;
+}
 
 const botModeRaw = (pick('BOT_MODE', 'TELEGRAM_BOT_MODE') || 'auto').toLowerCase();
 const allowedModes = ['auto', 'webhook', 'polling', 'off', 'none', 'disabled'];
@@ -162,6 +179,8 @@ const env = {
     webhookPath,
     webhookUrl: isHttpsUrl(webhookBaseUrl) ? `${webhookBaseUrl}${webhookPath}` : '',
     webhookSecret,
+    // Diagnostika: qiymatning o'zi emas, faqat tuzatilgan-tuzatilmagani
+    webhookSecretWasFixed,
     apiBase: `https://api.telegram.org`,
     pollingTimeout: toInt(pick('TELEGRAM_POLLING_TIMEOUT'), 30),
     requireInitData: toBool(pick('REQUIRE_TELEGRAM_INIT_DATA'), false),

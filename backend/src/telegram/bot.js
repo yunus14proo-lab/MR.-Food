@@ -31,6 +31,8 @@ const state = {
   me: null,
   polling: { active: false, offset: 0, stopping: false, timer: null, failures: 0 },
   processedCallbacks: new Set(),
+  // Diagnostika: webhook o'rnatilmasa sabab /health da ko'rinadi
+  lastWebhookError: null,
 };
 
 // ---------------------------------------------------------------------------
@@ -269,10 +271,12 @@ async function startWebhook() {
     });
 
     if (!result.ok) {
-      log.error(`Webhook o’rnatilmadi (${webhookUrl}): ${result.error}`);
+      state.lastWebhookError = String(result.error || 'noma’lum xato');
+      log.error(`Webhook o’rnatilmadi (${webhookUrl}): ${state.lastWebhookError}`);
       log.warn('Polling rejimiga o’tilmoqda');
       return startPolling();
     }
+    state.lastWebhookError = null;
     log.info(`Webhook o’rnatildi: ${webhookUrl}`);
   } else {
     log.info(`Webhook allaqachon o’rnatilgan: ${webhookUrl}`);
@@ -394,6 +398,8 @@ function botStatus() {
     miniAppUrlIsValid: env.miniAppUrlIsValid,
     webhookUrl: env.telegram.mode === 'webhook' ? env.telegram.webhookUrl : null,
     polling: state.polling.active,
+    lastWebhookError: state.lastWebhookError,
+    webhookSecretWasFixed: env.telegram.webhookSecretWasFixed,
   };
 }
 
