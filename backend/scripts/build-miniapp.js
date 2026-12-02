@@ -86,8 +86,15 @@ function run(command, args, cwd, extraEnv) {
     // SIGKILL -> xotira yetmagan bo'lishi mumkin (Render bepul tarifi)
     signal: result.signal || null,
     spawnError: result.error ? result.error.message : null,
-    // Faqat oxirgi qismi — xato odatda shu yerda bo'ladi
-    outputTail: combined.trim().split('\n').slice(-40).join('\n').slice(-4000) || null,
+    // Boshi ham, oxiri ham kerak: xato sarlavhasi boshida, stack esa oxirida
+    outputTail: (() => {
+      const lines = combined.trim().split('\n');
+      if (!lines[0]) return null;
+      if (lines.length <= 60) return lines.join('\n').slice(0, 6000);
+      return [...lines.slice(0, 30), `... (${lines.length - 50} qator o'tkazildi) ...`, ...lines.slice(-20)]
+        .join('\n')
+        .slice(0, 6000);
+    })(),
   };
   if (result.status !== 0) log(`  -> status: ${result.status}, signal: ${result.signal || 'yo’q'}`);
   return result.status === 0;
@@ -193,17 +200,34 @@ function main() {
   }
 
   // --- 1) Bog'liqliklar ---------------------------------------------------
-  const hasLock = fs.existsSync(path.join(FRONTEND_DIR, 'package-lock.json'));
-  const installArgs = hasLock
-    ? ['ci', '--no-audit', '--no-fund']
-    : ['install', '--no-audit', '--no-fund'];
+  /**
+   * DIQQAT: Render'da NODE_ENV=production bo'lgani uchun npm devDependencies'ni
+   * O'TKAZIB YUBORADI. Frontend'ning build vositalari (tailwindcss, postcss,
+   * autoprefixer, typescript) aynan devDependencies'da — ularsiz:
+   *   - typescript yo'q  -> Next tsconfig'dagi `paths` ni o'qimaydi ("@/..." topilmaydi)
+   *   - tailwindcss yo'q -> globals.css yiqiladi
+   * Shuning uchun `--include=dev` majburiy.
+   */
+  const installFlags = ['--include=dev', '--no-audit', '--no-fund'];
+  const installEnv = { NODE_ENV: 'development', npm_config_include: 'dev', npm_config_omit: '' };
 
-  if (!run('npm', installArgs, FRONTEND_DIR)) {
+  const hasLock = fs.existsSync(path.join(FRONTEND_DIR, 'package-lock.json'));
+  const installArgs = hasLock ? ['ci', ...installFlags] : ['install', ...installFlags];
+
+  if (!run('npm', installArgs, FRONTEND_DIR, installEnv)) {
     // `npm ci` lock fayli mos kelmasa yiqiladi — oddiy install bilan urinamiz
-    if (!hasLock || !run('npm', ['install', '--no-audit', '--no-fund'], FRONTEND_DIR)) {
+    if (!hasLock || !run('npm', ['install', ...installFlags], FRONTEND_DIR, installEnv)) {
       giveUp('frontend bog’liqliklari o’rnatilmadi', { lastRun });
     }
   }
+
+  // O'rnatilganini tasdiqlaymiz — aks holda xato CSS/alias xatosi bo'lib ko'rinadi
+  const required = ['tailwindcss', 'postcss', 'autoprefixer', 'typescript', 'next'];
+  const missing = required.filter((name) => !fs.existsSync(path.join(FRONTEND_DIR, 'node_modules', name)));
+  if (missing.length) {
+    giveUp('build vositalari o’rnatilmadi (devDependencies)', { missing, lastRun });
+  }
+  log(`Build vositalari joyida: ${required.join(', ')}`);
 
   // --- 2) Statik eksport --------------------------------------------------
   const buildEnv = {
