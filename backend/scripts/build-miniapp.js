@@ -36,7 +36,15 @@ function writeStatus(data) {
     fs.writeFileSync(
       STATUS_FILE,
       JSON.stringify(
-        { at: new Date().toISOString(), node: process.version, platform: process.platform, ...data },
+        {
+          at: new Date().toISOString(),
+          node: process.version,
+          platform: process.platform,
+          // Render qaysi commitni yuklaganini bilish uchun
+          commit: process.env.RENDER_GIT_COMMIT || null,
+          branch: process.env.RENDER_GIT_BRANCH || null,
+          ...data,
+        },
         null,
         2
       )
@@ -83,6 +91,23 @@ function run(command, args, cwd, extraEnv) {
   };
   if (result.status !== 0) log(`  -> status: ${result.status}, signal: ${result.signal || 'yo’q'}`);
   return result.status === 0;
+}
+
+/**
+ * Build muhiti aynan qanday fayllarni ko'ryapti — taxmin qilmaslik uchun.
+ * Katta/kichik harf farqi va yetishmayotgan fayllar shu yerda ko'rinadi.
+ */
+function listComponents() {
+  const base = path.join(FRONTEND_DIR, 'src', 'components');
+  const out = {};
+  try {
+    for (const dir of fs.readdirSync(base, { withFileTypes: true })) {
+      out[dir.name] = dir.isDirectory() ? fs.readdirSync(path.join(base, dir.name)).sort() : '(fayl)';
+    }
+  } catch (error) {
+    return `o'qib bo'lmadi (${base}): ${error.message}`;
+  }
+  return out;
 }
 
 /** Yaqinda muvaffaqiyatli yig'ilganmi? (bir deployda ikki marta yugurmaslik uchun) */
@@ -144,7 +169,8 @@ function main() {
   };
 
   if (!run('npm', ['run', 'build'], FRONTEND_DIR, buildEnv)) {
-    giveUp('Next.js build muvaffaqiyatsiz tugadi', { lastRun });
+    // Build yiqilsa — Render aynan qanday fayllarni ko'rayotganini yozib qo'yamiz
+    giveUp('Next.js build muvaffaqiyatsiz tugadi', { lastRun, seen: listComponents() });
   }
 
   if (!fs.existsSync(path.join(SOURCE_DIR, 'index.html'))) {
