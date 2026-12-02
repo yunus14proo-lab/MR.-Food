@@ -208,7 +208,7 @@ function main() {
    *   - tailwindcss yo'q -> globals.css yiqiladi
    * Shuning uchun `--include=dev` majburiy.
    */
-  const installFlags = ['--include=dev', '--no-audit', '--no-fund'];
+  const installFlags = ['--include=dev', '--no-audit', '--no-fund', '--prefer-offline'];
   const installEnv = { NODE_ENV: 'development', npm_config_include: 'dev', npm_config_omit: '' };
 
   const hasLock = fs.existsSync(path.join(FRONTEND_DIR, 'package-lock.json'));

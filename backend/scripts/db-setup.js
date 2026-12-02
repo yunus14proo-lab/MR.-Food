@@ -55,15 +55,39 @@ function deriveDirectUrl(poolerUrl) {
 
 /** Lokal prisma binarini afzal ko'radi, bo'lmasa npx orqali chaqiradi. */
 function prismaCommand(args) {
-  const local = path.join(__dirname, '..', 'node_modules', '.bin', process.platform === 'win32' ? 'prisma.cmd' : 'prisma');
-  if (fs.existsSync(local)) return { command: local, args, shell: process.platform === 'win32' };
-  return { command: 'npx', args: ['prisma', ...args], shell: process.platform === 'win32' };
+  const isWindows = process.platform === 'win32';
+  const local = path.join(__dirname, '..', 'node_modules', '.bin', isWindows ? 'prisma.cmd' : 'prisma');
+
+  if (fs.existsSync(local)) {
+    // DIQQAT: Windows'da `shell: true` bilan buyruq cmd.exe ga matn sifatida
+    // beriladi. Yo'lda bo'shliq bo'lsa ("C:\AI Dasturlash\..."), u qo'shtirnoqsiz
+    // bo'lakka bo'linib ketadi va "C:\AI is not recognized" xatosi chiqadi.
+    return { command: isWindows ? `"${local}"` : local, args, shell: isWindows };
+  }
+
+  return { command: 'npx', args: ['prisma', ...args], shell: isWindows };
 }
 
 function run(args, env) {
   const { command, args: finalArgs, shell } = prismaCommand(args);
   const result = spawnSync(command, finalArgs, { stdio: 'inherit', env, shell });
   return result.status === 0;
+}
+
+/**
+ * Prisma client generatsiya qilinganmi va sxemadan yangimi?
+ * `npm install` dagi postinstall allaqachon bajargan bo'lsa, qayta
+ * generatsiya qilish deploy vaqtini bekorga uzaytiradi.
+ */
+function clientIsFresh() {
+  try {
+    const clientIndex = path.join(__dirname, '..', 'node_modules', '.prisma', 'client', 'index.js');
+    const schema = path.join(__dirname, '..', 'prisma', 'schema.prisma');
+    if (!fs.existsSync(clientIndex) || !fs.existsSync(schema)) return false;
+    return fs.statSync(clientIndex).mtimeMs >= fs.statSync(schema).mtimeMs;
+  } catch {
+    return false;
+  }
 }
 
 function sleepSync(ms) {
@@ -98,7 +122,7 @@ function main() {
     // directUrl env'i Prisma uchun baribir mavjud bo'lishi kerak (P1012 oldini olish)
     env.DATABASE_URL = env.DATABASE_URL || 'postgresql://user:pass@localhost:5432/placeholder';
     env.DIRECT_DATABASE_URL = env.DATABASE_URL;
-    if (!run(['generate'], env)) {
+    if (!clientIsFresh() && !run(['generate'], env)) {
       log('prisma generate muvaffaqiyatsiz tugadi.');
       process.exit(1);
     }
@@ -122,10 +146,16 @@ function main() {
   }
 
   // --- 1) Prisma client --------------------------------------------------
-  log('prisma generate...');
-  if (!run(['generate'], env)) {
-    log('prisma generate muvaffaqiyatsiz tugadi.');
-    process.exit(1);
+  // `postinstall` allaqachon generate qilgan bo'lishi mumkin. Deploy vaqtini
+  // tejash uchun client sxemadan yangi bo'lsa — qayta generatsiya qilmaymiz.
+  if (clientIsFresh()) {
+    log('Prisma client allaqachon tayyor (sxemadan yangi) — generate o’tkazib yuborildi.');
+  } else {
+    log('prisma generate...');
+    if (!run(['generate'], env)) {
+      log('prisma generate muvaffaqiyatsiz tugadi.');
+      process.exit(1);
+    }
   }
 
   // --- 2) Migratsiyalar ---------------------------------------------------
