@@ -1,0 +1,28 @@
+# Bog'liqliklar
+node_modules/
+
+# Muhit o'zgaruvchilari — MAXFIY, hech qachon commit qilinmaydi
+.env
+.env.local
+.env.*.local
+!.env.example
+
+# Build natijalari
+.next/
+out/
+build/
+dist/
+*.tsbuildinfo
+
+# Lokal ma'lumotlar (zaxira JSON saqlovchi)
+backend/data/
+
+# Loglar va tizim fayllari
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+
+# Tahrirlovchi
+.vscode/
+.idea/
