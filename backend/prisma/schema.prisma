@@ -114,3 +114,83 @@ model OrderStatusLog {
   @@index([orderId])
   @@map("order_status_logs")
 }
+
+// ---------------------------------------------------------------------------
+//  MENYU (admin panel orqali boshqariladi)
+//
+//  Baza bo'sh bo'lsa — src/data/menu.js dagi statik menyu avtomatik yuklanadi
+//  (seed). Shundan keyin menyu BAZADAN o'qiladi va admin panel orqali
+//  tahrirlanadi. Buyurtma narxlari ham shu yerdan hisoblanadi.
+// ---------------------------------------------------------------------------
+
+model MenuCategory {
+  id          String  @id // 'pizza', 'hot-dog', ...
+  name        String
+  emoji       String  @default("")
+  description String  @default("")
+  sortOrder   Int     @default(99)
+  isActive    Boolean @default(true)
+
+  products MenuProduct[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("menu_categories")
+}
+
+model MenuProduct {
+  id         String       @id // slug: 'xotdog-oddiy'
+  categoryId String
+  category   MenuCategory @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+
+  name        String
+  description String  @default("")
+  // Variantsiz mahsulot narxi (pizza kabi o'lchamli mahsulotlarda null)
+  price       Int?
+  // Rasm: tashqi URL yoki bazadagi rasmga havola (/api/images/<id>)
+  imageUrl    String?
+  isAvailable Boolean @default(true)
+  sortOrder   Int     @default(99)
+
+  variants MenuVariant[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([categoryId])
+  @@map("menu_products")
+}
+
+model MenuVariant {
+  id        Int         @id @default(autoincrement())
+  productId String
+  product   MenuProduct @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  // 'kichik' | 'orta' | 'katta' | 'family'
+  sizeId     String
+  label      String
+  shortLabel String  @default("")
+  diameter   String  @default("")
+  slices     Int?
+  price      Int
+  sortOrder  Int     @default(0)
+
+  @@unique([productId, sizeId])
+  @@index([productId])
+  @@map("menu_variants")
+}
+
+/// Rasm fayllari BAZADA saqlanadi — Render qayta ishga tushganda
+/// (fayl tizimi tozalanadi) rasmlar yo'qolmasligi uchun.
+model MenuImage {
+  id        String   @id @default(cuid())
+  mimeType  String
+  byteSize  Int
+  width     Int?
+  height    Int?
+  data      Bytes
+  createdAt DateTime @default(now())
+
+  @@map("menu_images")
+}

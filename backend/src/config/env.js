@@ -185,7 +185,29 @@ function deriveDirectDbUrl(value) {
   }
 }
 
-const databaseUrl = sanitizeDbUrl(pick('DATABASE_URL', 'POSTGRES_URL', 'POSTGRESQL_URL'));
+/**
+ * Neon/Supabase pooler (PgBouncer) bilan ishlashda Prisma'ga buni aytish kerak:
+ *   pgbouncer=true     -> prepared statement'lar o'chadi (PgBouncer ularni
+ *                         transaction rejimida qo'llab-quvvatlamaydi)
+ *   connection_limit   -> bepul tarifda ulanishlar kam; 9 (default) ko'p
+ *   pool_timeout       -> Neon "uyqudan" uyg'onayotganda navbat uzilmasin
+ * Aks holda yuk ortganda "Timed out fetching a new connection" xatosi chiqadi.
+ */
+function tunePoolerUrl(value) {
+  if (!value) return value;
+  try {
+    const url = new URL(value);
+    if (!url.hostname.includes('-pooler')) return value;
+    if (!url.searchParams.has('pgbouncer')) url.searchParams.set('pgbouncer', 'true');
+    if (!url.searchParams.has('connection_limit')) url.searchParams.set('connection_limit', '5');
+    if (!url.searchParams.has('pool_timeout')) url.searchParams.set('pool_timeout', '30');
+    return url.toString();
+  } catch {
+    return value;
+  }
+}
+
+const databaseUrl = tunePoolerUrl(sanitizeDbUrl(pick('DATABASE_URL', 'POSTGRES_URL', 'POSTGRESQL_URL')));
 
 // Prisma schema'dagi `directUrl = env("DIRECT_DATABASE_URL")` bo'sh bo'lsa
 // P1012 xatosi beradi — shuning uchun qiymatni shu yerda kafolatlaymiz.

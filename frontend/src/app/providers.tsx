@@ -1,5 +1,6 @@
 'use client';
 
+import { usePathname } from 'next/navigation';
 import { useEffect } from 'react';
 
 import { ProductSheet } from '@/components/catalog/ProductSheet';
@@ -18,16 +19,30 @@ import { useOnboardingStore } from '@/store/onboardingStore';
  * onboarding holatini tiklash va global qatlamlar (sheet, stories, toast).
  */
 export function AppProviders({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname();
   const loadMenu = useMenuStore((state) => state.load);
   const hydrateOnboarding = useOnboardingStore((state) => state.hydrate);
+
+  // Admin panel — mijoz qobig'isiz (onboarding, savat paneli, pastki menyu yo'q)
+  const isAdmin = (pathname || '').startsWith('/admin');
 
   useEffect(() => {
     const { colorScheme } = initTelegram();
     document.documentElement.classList.toggle('dark', colorScheme === 'dark');
 
+    if (isAdmin) return;
     void loadMenu();
     void hydrateOnboarding();
-  }, [loadMenu, hydrateOnboarding]);
+  }, [loadMenu, hydrateOnboarding, isAdmin]);
+
+  if (isAdmin) {
+    return (
+      <>
+        {children}
+        <ToastHost />
+      </>
+    );
+  }
 
   return (
     <>

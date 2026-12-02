@@ -16,6 +16,7 @@ const { env } = require('./config/env');
 const { createLogger } = require('./utils/logger');
 const { createApp } = require('./app');
 const repo = require('./repo');
+const menuStore = require('./lib/menu-store');
 const bot = require('./telegram/bot');
 const kitchen = require('./telegram/kitchen');
 
@@ -52,6 +53,11 @@ function printStartupSummary(repoInfo, botInfo) {
 async function main() {
   // 1) Saqlash qatlami
   const repoInfo = await repo.initRepo();
+
+  // 1.5) Menyu: bazadan o'qiladi, baza bo'sh bo'lsa statik menyu ko'chiriladi.
+  //      Xato bo'lsa ham server to'xtamaydi — statik menyu bilan ishlayveradi.
+  const menuInfo = await menuStore.refresh();
+  log.info(`Menyu manbasi: ${menuInfo.source}${menuInfo.error ? ` (xato: ${menuInfo.error})` : ''}`);
 
   // 2) HTTP server
   const app = createApp();

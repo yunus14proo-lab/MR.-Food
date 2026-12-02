@@ -50,7 +50,8 @@ frontend esa "demo rejimi"da lokal menyu bilan ishlaydi.
 |---|---|---|
 | backend | `TELEGRAM_BOT_TOKEN` | @BotFather tokeni |
 | backend | `MR_FOOD_KITCHEN_CHAT_ID` | oshxona guruhi chat ID (keyin qo'shiladi) |
-| backend | `DATABASE_URL` | PostgreSQL (Neon / Render) |
+| backend | `DATABASE_URL` | PostgreSQL (Neon / Render) — menyu va rasmlar shu yerda |
+| backend | `ADMIN_API_KEY` | admin panel kaliti (`/admin`) |
 | backend | `MINI_APP_URL` | **bo'sh qoldiring** — avtomatik aniqlanadi |
 | backend | `CORS_ORIGINS` | **bo'sh qoldiring** — bitta domen, CORS kerak emas |
 
@@ -69,6 +70,31 @@ Afzalligi: alohida hosting shart emas, CORS muammosi yo'q, `MINI_APP_URL`
 `RENDER_EXTERNAL_URL` dan o'zi olinadi — qo'lda yozish kerak emas.
 
 Tekshirish: `GET /health` → `miniApp.bundled: true`, `miniApp.urlSource: "self"`.
+
+### Admin panel — menyuni boshqarish
+
+```
+https://<servis>.onrender.com/admin
+```
+
+Kirish uchun `ADMIN_API_KEY` qiymati kerak (Render → Environment). Kalit faqat
+brauzerda saqlanadi.
+
+Imkoniyatlari:
+
+- kategoriya va taom qo'shish / tahrirlash / o'chirish
+- taomni menyudan vaqtincha yashirish
+- pizza uchun 4 ta o'lcham va har biriga alohida narx
+- **rasm biriktirish**: fayl yuklash yoki tayyor rasm manzilini kiritish
+
+Menyu birinchi ishga tushishda `backend/src/data/menu.js` dan bazaga
+ko'chiriladi, keyin esa bazadan o'qiladi. Buyurtma narxlari ham shu yerdan
+hisoblanadi — ya'ni admin panelda narxni o'zgartirsangiz, buyurtma ham yangi
+narx bilan hisoblanadi.
+
+**Rasmlar bazada saqlanadi** (`menu_images` jadvali, `GET /api/images/<id>`).
+Render bepul tarifida har deploy'da disk tozalanadi, baza esa saqlanib qoladi —
+shuning uchun yuklangan rasmlar yo'qolmaydi. Chegara: bitta rasm uchun 4 MB.
 
 ### Frontend'ni alohida hostingga chiqarish (ixtiyoriy)
 

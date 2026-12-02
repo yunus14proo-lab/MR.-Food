@@ -4,12 +4,14 @@ const { env } = require('../config/env');
 const {
   CURRENCY,
   PIZZA_SIZES,
-  RAW_CATEGORIES,
   ORDER_BUMP,
   DELIVERY_ZONES,
   DELIVERY_TYPES,
   PAYMENT_METHODS,
 } = require('../data/menu');
+// Kategoriyalar statik fayldan EMAS, menu-store'dan olinadi:
+// baza to'ldirilgan bo'lsa — bazadan, aks holda statik menyudan.
+const menuStore = require('./menu-store');
 
 const IMAGE_ROOT = '/images/mr-food';
 
@@ -23,18 +25,35 @@ function categoryImagePath(categoryId) {
   return env.brand.imageBaseUrl ? `${env.brand.imageBaseUrl}${relative}` : relative;
 }
 
+/**
+ * Mahsulot rasmi: admin biriktirgan URL (tashqi manzil yoki bazadagi
+ * /api/images/<id>) bo'lsa o'shani, aks holda an'anaviy yo'lni qaytaradi.
+ */
+function resolveImage(imageUrl, categoryId, productId) {
+  const value = String(imageUrl || '').trim();
+  if (!value) return imagePath(categoryId, productId);
+  if (/^https?:\/\//i.test(value)) return value;
+  if (value.startsWith('/')) {
+    return env.brand.imageBaseUrl ? `${env.brand.imageBaseUrl}${value}` : value;
+  }
+  return value;
+}
+
 /** Katalogni bir marta qurib, keshda saqlaydi. */
 function buildCatalog() {
-  const categories = RAW_CATEGORIES.map((category) => {
+  const categories = menuStore.getCategories().map((category) => {
     const sizes = category.sizes || null;
 
     const items = category.items.map((item) => {
+      // Mahsulotning o'z o'lchamlari (bazadan kelganda) ustun turadi
+      const itemSizes = item.sizes || sizes;
       const hasSizes = Array.isArray(item.prices) && item.prices.length > 0;
 
       const variants = hasSizes
         ? item.prices.map((price, index) => {
             const size =
-              (sizes && sizes[index]) || PIZZA_SIZES[index] || { id: `size-${index + 1}`, label: `#${index + 1}` };
+              (itemSizes && itemSizes[index]) ||
+              PIZZA_SIZES[index] || { id: `size-${index + 1}`, label: `#${index + 1}` };
             return {
               sizeId: size.id,
               sizeLabel: size.label,
@@ -54,7 +73,10 @@ function buildCatalog() {
         categoryId: category.id,
         categoryName: category.name,
         description: item.description || '',
-        image: imagePath(category.id, item.id),
+        // Admin panelda biriktirilgan rasm ustun turadi (bazadagi rasm yoki tashqi URL),
+        // bo'lmasa — an'anaviy /images/mr-food/... yo'li.
+        image: resolveImage(item.imageUrl, category.id, item.id),
+        imageUrl: item.imageUrl || null,
         currency: CURRENCY,
         hasSizes,
         price: hasSizes ? null : item.price,
@@ -150,6 +172,11 @@ let cache = null;
 function getCatalog() {
   if (!cache) cache = buildCatalog();
   return cache;
+}
+
+/** Menyu o'zgarganda (admin panel / qayta yuklash) keshni tozalaydi. */
+function invalidate() {
+  cache = null;
 }
 
 /** Tashqariga (API javobiga) chiqadigan toza menyu. */
@@ -252,6 +279,7 @@ function getDeliveryType(typeId) {
 module.exports = {
   getPublicMenu,
   getCatalog,
+  invalidate,
   findProduct,
   resolveUnitPrice,
   findBumpOffer,

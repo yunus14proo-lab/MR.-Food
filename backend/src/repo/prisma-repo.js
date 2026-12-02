@@ -131,9 +131,15 @@ async function disconnect() {
   if (prisma) await prisma.$disconnect();
 }
 
+/** Menyu repozitoriysi uchun ulanishni qayta ishlatish (yangi ulanish ochmaslik). */
+function client() {
+  return prisma;
+}
+
 module.exports = {
   driver: 'prisma',
   init,
+  client,
   createOrder,
   findOrder,
   listOrders,
