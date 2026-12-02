@@ -35,7 +35,11 @@ function writeStatus(data) {
   try {
     fs.writeFileSync(
       STATUS_FILE,
-      JSON.stringify({ at: new Date().toISOString(), node: process.version, ...data }, null, 2)
+      JSON.stringify(
+        { at: new Date().toISOString(), node: process.version, platform: process.platform, ...data },
+        null,
+        2
+      )
     );
   } catch (error) {
     log(`Holat fayli yozilmadi: ${error.message}`);
@@ -54,18 +58,28 @@ let lastRun = null;
 
 function run(command, args, cwd, extraEnv) {
   log(`${command} ${args.join(' ')}  (${path.basename(cwd)})`);
+  // Chiqishni ushlab qolamiz, lekin logga ham chiqaramiz: xato matni
+  // /health orqali ko'rinsin, deploy logini qo'lda o'qish shart bo'lmasin.
   const result = spawnSync(command, args, {
     cwd,
-    stdio: 'inherit',
+    stdio: ['ignore', 'pipe', 'pipe'],
+    encoding: 'utf8',
+    maxBuffer: 32 * 1024 * 1024,
     shell: process.platform === 'win32',
     env: { ...process.env, ...extraEnv },
   });
+
+  const combined = `${result.stdout || ''}${result.stderr || ''}`;
+  if (combined) process.stdout.write(combined.endsWith('\n') ? combined : `${combined}\n`);
+
   lastRun = {
     command: `${command} ${args.join(' ')}`,
     status: result.status,
     // SIGKILL -> xotira yetmagan bo'lishi mumkin (Render bepul tarifi)
     signal: result.signal || null,
     spawnError: result.error ? result.error.message : null,
+    // Faqat oxirgi qismi — xato odatda shu yerda bo'ladi
+    outputTail: combined.trim().split('\n').slice(-40).join('\n').slice(-4000) || null,
   };
   if (result.status !== 0) log(`  -> status: ${result.status}, signal: ${result.signal || 'yo’q'}`);
   return result.status === 0;
